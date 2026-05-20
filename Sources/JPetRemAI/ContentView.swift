@@ -142,7 +142,6 @@ struct ContentView: View {
 
     private var avatarImage: NSImage? {
         let filePaths = [
-            "/Users/chenxing/Downloads/41F1755B-EEBD-4F46-A624-1186CA2389F1_1_201_a.jpeg",
             Bundle.main.bundlePath + "/Contents/Resources/avatar.jpg",
         ]
         for p in filePaths where FileManager.default.fileExists(atPath: p) {
@@ -353,15 +352,6 @@ struct NavRow: View {
 
 struct CharsView: View {
     @EnvironmentObject var i18n: I18NManager
-    private var navItems: [NavItem] {
-        [
-            NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "bubble.left.and.bubble.right.fill", title: i18n["sidebar.chat"], tab: .chat),
-            NavItem(icon: "cpu.fill", title: i18n["sidebar.models"], tab: .models),
-            NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
-        ]
-    }
 
     @EnvironmentObject var vm: PetViewModel
     let cols = [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())]
@@ -396,15 +386,6 @@ struct CharsView: View {
 
 struct CharCard: View {
     @EnvironmentObject var i18n: I18NManager
-    private var navItems: [NavItem] {
-        [
-            NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "bubble.left.and.bubble.right.fill", title: i18n["sidebar.chat"], tab: .chat),
-            NavItem(icon: "cpu.fill", title: i18n["sidebar.models"], tab: .models),
-            NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
-        ]
-    }
 
     let c: PetViewModel.Character
     @EnvironmentObject var vm: PetViewModel
@@ -432,7 +413,7 @@ struct CharCard: View {
             }
             .shadow(color: .purple.opacity(c.isActive ? 0.25 : 0), radius: 8)
 
-            Text(i18n["char." + c.name] ?? c.name).font(.system(size: 11, weight: .semibold, design: .rounded)).lineLimit(1)
+            Text(i18n["char." + c.name]).font(.system(size: 11, weight: .semibold, design: .rounded)).lineLimit(1)
 
             HStack(spacing: 4) {
                 Button { vm.summonPet(c.name) } label: {
@@ -460,7 +441,7 @@ struct CharCard: View {
         .background(RoundedRectangle(cr: 14).fill(.ultraThinMaterial.opacity(0.4))
             .overlay(RoundedRectangle(cr: 14).strokeBorder(.white.opacity(0.06), lineWidth: 0.5)))
         .onAppear { loadIcon() }
-        .onChange(of: c.iconPath) { _ in loadIcon() }
+        .onChange(of: c.iconPath) { _, _ in loadIcon() }
     }
 
     func loadIcon() {
@@ -475,16 +456,7 @@ struct CharCard: View {
 
 struct ChatView: View {
     @EnvironmentObject var i18n: I18NManager
-    private var navItems: [NavItem] {
-        [
-            NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "bubble.left.and.bubble.right.fill", title: i18n["sidebar.chat"], tab: .chat),
-            NavItem(icon: "cpu.fill", title: i18n["sidebar.models"], tab: .models),
-            NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
-        ]
-    }
-
+    
     @EnvironmentObject var vm: PetViewModel
     @EnvironmentObject var llama: LlamaBridge
     @EnvironmentObject var mlx: MLXBridge
@@ -492,6 +464,12 @@ struct ChatView: View {
     @State private var showPromptEditor = false
     @State private var engineTab = 0  // 0=GGUF/llama, 1=MLX (synced to vm.chatEngine)
     @State private var tempDrag = false
+    @State private var reasoningEnabled = false
+    @State private var showParamPanel = false
+    @State private var attachedFiles: [URL] = []
+    @State private var renamingId: UUID? = nil
+    @State private var renameText: String = ""
+    @State private var showFilePicker = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -578,7 +556,7 @@ struct ChatView: View {
 
                     Spacer()
 
-                    Text(i18n["char.蕾姆"] ?? "蕾姆")
+                    Text(i18n["char.蕾姆"])
                         .font(.system(size: 10, design: .rounded)).foregroundStyle(.purple)
                         .padding(.horizontal, 12).padding(.vertical, 2)
                         .background(Capsule().fill(.purple.opacity(0.1)))
@@ -611,7 +589,7 @@ struct ChatView: View {
                             }
                             if vm.isAIThinking {
                                 if !vm.streamingToken.isEmpty {
-                                    // Show streaming partial output
+                                    // Show streaming partial output + live t/s
                                     HStack { Spacer(minLength: 40)
                                         VStack(alignment: .trailing, spacing: 2) {
                                             Text(vm.streamingToken)
@@ -624,6 +602,12 @@ struct ChatView: View {
                                             HStack(spacing: 4) {
                                                 ProgressView().scaleEffect(0.35)
                                                 Text(i18n["status.typing"]).font(.system(size: 8.5)).foregroundStyle(.tertiary)
+                                                // Live t/s during generation
+                                                if vm.firstTokenTime != nil, vm.streamTokenCount > 0 {
+                                                    let elapsed = Date().timeIntervalSince(vm.firstTokenTime!)
+                                                    let liveTps = elapsed > 0.01 ? Double(vm.streamTokenCount) / elapsed : 0
+                                                    Text(String(format: "%.1f t/s", liveTps)).font(.system(size: 8.5, design: .monospaced)).foregroundStyle(.purple)
+                                                }
                                             }
                                         }
                                     }
@@ -637,6 +621,33 @@ struct ChatView: View {
                                         .background(RoundedRectangle(cr: 10).fill(.ultraThinMaterial))
                                     }
                                 }
+                            } else if vm.showPerfStats, let last = vm.messages.last, !last.isUser {
+                                // Final stats after AI response
+                                HStack { Spacer(minLength: 40)
+                                    HStack(spacing: 10) {
+                                        if vm.promptTokPerSec > 0 {
+                                            HStack(spacing: 2) {
+                                                Image(systemName: "bolt.horizontal.fill").font(.system(size: 8)).foregroundStyle(.blue)
+                                                Text(String(format: "Pr %.1f t/s", vm.promptTokPerSec)).font(.system(size: 8.5, design: .monospaced)).foregroundStyle(.secondary)
+                                            }
+                                        }
+                                        if vm.genTokPerSec > 0 {
+                                            HStack(spacing: 2) {
+                                                Image(systemName: "hare.fill").font(.system(size: 8)).foregroundStyle(.green)
+                                                Text(String(format: "Gen %.1f t/s", vm.genTokPerSec)).font(.system(size: 8.5, design: .monospaced)).foregroundStyle(.secondary)
+                                            }
+                                        }
+                                        if vm.peakMemMB > 0 {
+                                            HStack(spacing: 2) {
+                                                Image(systemName: "memorychip").font(.system(size: 8)).foregroundStyle(.orange)
+                                                Text("\(vm.peakMemMB) MB").font(.system(size: 8.5, design: .monospaced)).foregroundStyle(.secondary)
+                                            }
+                                        }
+                                    }
+                                    .padding(.horizontal, 10).padding(.vertical, 5)
+                                    .background(Capsule().fill(.ultraThinMaterial))
+                                    .overlay(Capsule().strokeBorder(.primary.opacity(0.06), lineWidth: 0.5))
+                                }
                             }
                         }.padding(12)
                         .id("bottom")
@@ -644,51 +655,177 @@ struct ChatView: View {
                     .onChange(of: vm.messages.count) {
                         withAnimation { p.scrollTo("bottom", anchor: .bottom) }
                     }
+                    .onChange(of: vm.streamingToken) {
+                        withAnimation { p.scrollTo("bottom", anchor: .bottom) }
+                    }
                 }
             }
 
             // Input
-            HStack(spacing: 6) {
-                // Temperature mini
-                HStack(spacing: 0) {
-                    Image(systemName: "thermometer.medium").font(.system(size: 7)).foregroundStyle(.tertiary)
-                    Slider(value: $vm.temperature, in: 0.1...2.0, step: 0.1,
-                           onEditingChanged: { editing in tempDrag = editing })
-                        .frame(width: 32)
-                    if tempDrag {
-                        Text(String(format: "%.1f", vm.temperature))
-                            .font(.system(size: 8, design: .monospaced)).foregroundStyle(.secondary)
-                            .frame(width: 20)
-                            .transition(.opacity)
+            VStack(spacing: 4) {
+                // Attached files preview
+                if !attachedFiles.isEmpty {
+                    HStack(spacing: 6) {
+                        ForEach(attachedFiles, id: \.self) { url in
+                            HStack(spacing: 4) {
+                                Image(systemName: url.pathExtension.isEmpty ? "doc" : fileIcon(for: url.pathExtension))
+                                    .font(.system(size: 10)).foregroundStyle(.secondary)
+                                Text(url.lastPathComponent).font(.system(size: 10, design: .rounded))
+                                    .foregroundStyle(.secondary).lineLimit(1)
+                                Button {
+                                    attachedFiles.removeAll { $0 == url }
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill").font(.system(size: 9))
+                                        .foregroundStyle(.tertiary)
+                                }.buttonStyle(.plain)
+                            }
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(RoundedRectangle(cr: 6).fill(.ultraThinMaterial))
+                        }
+                    }.padding(.horizontal, 12)
+                }
+                
+                HStack(spacing: 6) {
+                    // Temperature mini
+                    HStack(spacing: 0) {
+                        Image(systemName: "thermometer.medium").font(.system(size: 7)).foregroundStyle(.tertiary)
+                        Slider(value: $vm.temperature, in: 0.1...2.0, step: 0.1,
+                               onEditingChanged: { editing in tempDrag = editing })
+                            .frame(width: 32)
+                        if tempDrag {
+                            Text(String(format: "%.1f", vm.temperature))
+                                .font(.system(size: 8, design: .monospaced)).foregroundStyle(.secondary)
+                                .frame(width: 20)
+                                .transition(.opacity)
+                        }
                     }
+                    .animation(.easeOut(duration: 0.15), value: tempDrag)
+                    // Param panel toggle
+                    Button {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { showParamPanel.toggle() }
+                    } label: {
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.system(size: 9)).foregroundStyle(showParamPanel ? .blue : .secondary)
+                            .frame(width: 22, height: 22)
+                            .background(RoundedRectangle(cr: 5).fill(showParamPanel ? Color.blue.opacity(0.08) : Color.primary.opacity(0.05)))
+                    }
+                    .buttonStyle(.plain)
+                    
+                    TextEditor(text: $t)
+                        .font(.system(size: 12.5, design: .rounded))
+                        .scrollContentBackground(.hidden)
+                        .frame(height: 36)
+                        .padding(.horizontal, 10).padding(.vertical, 2)
+                        .background(RoundedRectangle(cr: 10).fill(.ultraThinMaterial))
+                        .overlay(RoundedRectangle(cr: 10).strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
+                    
+                    // File upload button
+                    Button {
+                        showFilePicker = true
+                    } label: {
+                        Image(systemName: "paperclip")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 28, height: 28)
+                            .background(Circle().fill(.ultraThinMaterial))
+                    }
+                    .buttonStyle(.plain)
+                    .help(i18n["chat.upload_file"])
+                    .fileImporter(isPresented: $showFilePicker, allowedContentTypes: [.plainText, .pdf, .image, .sourceCode, .json, .html, .data], allowsMultipleSelection: true) { result in
+                        if case .success(let urls) = result {
+                            let accessible = urls.filter { $0.startAccessingSecurityScopedResource() }
+                            attachedFiles.append(contentsOf: accessible)
+                        }
+                    }
+                    
+                    // Send / Stop button
+                    if vm.isAIThinking {
+                        Button(action: { vm.stopGenerating() }) {
+                            Circle()
+                                .fill(AnyShapeStyle(LinearGradient(
+                                    colors: [.red, .orange], startPoint: .topLeading, endPoint: .bottomTrailing)))
+                                .frame(width: 30, height: 30)
+                                .overlay(Image(systemName: "stop.fill")
+                                    .font(.system(size: 10, weight: .bold))
+                                    .foregroundStyle(.white))
+                        }
+                        .buttonStyle(.plain)
+                        .keyboardShortcut(.escape, modifiers: [])
+                    } else {
+                        Button(action: send) {
+                            Circle()
+                                .fill(t.isEmpty && attachedFiles.isEmpty ? AnyShapeStyle(.clear) : AnyShapeStyle(LinearGradient(
+                                    colors: reasoningEnabled ? [.orange, .purple] : [.purple, .pink], startPoint: .topLeading, endPoint: .bottomTrailing)))
+                                .frame(width: 30, height: 30)
+                                .overlay(Image(systemName: reasoningEnabled ? "brain.head.profile" : "arrow.up")
+                                    .font(.system(size: 10, weight: .bold))
+                                    .foregroundStyle(t.isEmpty && attachedFiles.isEmpty ? Color.secondary : Color.white))
+                        }
+                        .buttonStyle(.plain).disabled(t.isEmpty && attachedFiles.isEmpty)
+                        .keyboardShortcut(.return, modifiers: [])
+                    }
+                    
+                    // Reasoning toggle
+                    Button {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { reasoningEnabled.toggle() }
+                    } label: {
+                        Text(i18n["chat.reasoning"])
+                            .font(.system(size: 8.5, weight: .semibold, design: .rounded))
+                            .foregroundStyle(reasoningEnabled ? .white : .secondary)
+                            .padding(.horizontal, 7).padding(.vertical, 3)
+                            .background(Capsule().fill(reasoningEnabled ? AnyShapeStyle(
+                                LinearGradient(colors: [.orange, .purple], startPoint: .topLeading, endPoint: .bottomTrailing)
+                            ) : AnyShapeStyle(.ultraThinMaterial)))
+                            .overlay(Capsule().strokeBorder(reasoningEnabled ? .clear : .white.opacity(0.08), lineWidth: 0.5))
+                    }
+                    .buttonStyle(.plain)
+                    .help(i18n["chat.reasoning"])
+                    
+                    Button { vm.clearChat() } label: {
+                        Image(systemName: "trash").font(.system(size: 10)).foregroundStyle(.tertiary)
+                    }.buttonStyle(.plain).help(i18n["ui.clear"])
                 }
-                .animation(.easeOut(duration: 0.15), value: tempDrag)
-                
-                TextEditor(text: $t)
-                    .font(.system(size: 12.5, design: .rounded))
-                    .scrollContentBackground(.hidden)
-                    .frame(height: 36)
-                    .padding(.horizontal, 10).padding(.vertical, 2)
-                    .background(RoundedRectangle(cr: 10).fill(.ultraThinMaterial))
-                    .overlay(RoundedRectangle(cr: 10).strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
-                
-                Button(action: send) {
-                    Circle()
-                        .fill(t.isEmpty ? AnyShapeStyle(.clear) : AnyShapeStyle(LinearGradient(
-                            colors: [.purple, .pink], startPoint: .topLeading, endPoint: .bottomTrailing)))
-                        .frame(width: 30, height: 30)
-                        .overlay(Image(systemName: "arrow.up")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(t.isEmpty ? Color.secondary : Color.white))
-                }
-                .buttonStyle(.plain).disabled(t.isEmpty)
-                .keyboardShortcut(.return, modifiers: [])
-                
-                Button { vm.clearChat() } label: {
-                    Image(systemName: "trash").font(.system(size: 10)).foregroundStyle(.tertiary)
-                }.buttonStyle(.plain).help(i18n["ui.clear"])
+                .padding(.horizontal, 12)
             }
-            .padding(.horizontal, 12).padding(.vertical, 6)
+            .padding(.vertical, 6)
+            // Collapsible parameter panel
+            if showParamPanel {
+                VStack(spacing: 4) {
+                    HStack(spacing: 8) {
+                        // Top K
+                        VStack(spacing: 1) {
+                            HStack(spacing: 2) {
+                                Text("K").font(.system(size: 6, design: .monospaced)).foregroundStyle(.tertiary)
+                                Text("\(Int(vm.topK))").font(.system(size: 7, design: .monospaced)).foregroundStyle(.secondary)
+                            }
+                            Slider(value: Binding<Double>(get: { Double(vm.topK) }, set: { vm.topK = Int($0) }), in: 1...100, step: 1)
+                                .frame(height: 14)
+                        }
+                        // Top P
+                        VStack(spacing: 1) {
+                            HStack(spacing: 2) {
+                                Text("P").font(.system(size: 6, design: .monospaced)).foregroundStyle(.tertiary)
+                                Text(String(format: "%.2f", vm.topP)).font(.system(size: 7, design: .monospaced)).foregroundStyle(.secondary)
+                            }
+                            Slider(value: $vm.topP, in: 0.01...1.0, step: 0.01)
+                                .frame(height: 14)
+                        }
+                        // Repeat penalty
+                        VStack(spacing: 1) {
+                            HStack(spacing: 2) {
+                                Text("R").font(.system(size: 6, design: .monospaced)).foregroundStyle(.tertiary)
+                                Text(String(format: "%.2f", vm.repeatPenalty)).font(.system(size: 7, design: .monospaced)).foregroundStyle(.secondary)
+                            }
+                            Slider(value: $vm.repeatPenalty, in: 1.0...2.0, step: 0.05)
+                                .frame(height: 14)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 4)
+                }
+                .background(.ultraThinMaterial)
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
         }
         .sheet(isPresented: $vm.showHistory) { historySheet }
     }
@@ -696,7 +833,7 @@ struct ChatView: View {
     private var historySheet: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("对话历史").font(.system(size: 14, weight: .semibold))
+                Text(i18n["chat.history_title"]).font(.system(size: 14, weight: .semibold))
                 Spacer()
                 Button { vm.showHistory = false } label: {
                     Image(systemName: "xmark.circle.fill").font(.system(size: 16)).foregroundStyle(.secondary)
@@ -714,18 +851,48 @@ struct ChatView: View {
                 ScrollView {
                     LazyVStack(spacing: 4) {
                         ForEach(vm.conversations) { conv in
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(conv.title).font(.system(size: 12, design: .rounded)).lineLimit(1)
-                                    Text(conv.date, style: .date).font(.system(size: 9)).foregroundStyle(.tertiary)
+                            VStack(spacing: 4) {
+                                HStack {
+                                    if renamingId == conv.id {
+                                        TextField("", text: $renameText)
+                                            .font(.system(size: 12, design: .rounded))
+                                            .textFieldStyle(.plain)
+                                            .onSubmit { renameConversation(conv) }
+                                            .frame(maxWidth: .infinity)
+                                        Button(i18n["ui.save"]) { renameConversation(conv) }
+                                            .font(.system(size: 10))
+                                            .buttonStyle(.borderless)
+                                            .foregroundStyle(.blue)
+                                    } else {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(conv.title).font(.system(size: 12, design: .rounded)).lineLimit(1)
+                                            Text(conv.date, style: .date).font(.system(size: 9)).foregroundStyle(.tertiary)
+                                        }
+                                        Spacer()
+                                        Text("\(conv.messages.count)").font(.system(size: 9, design: .monospaced)).foregroundStyle(.tertiary)
+                                    }
                                 }
-                                Spacer()
-                                Text("\(conv.messages.count)").font(.system(size: 9, design: .monospaced)).foregroundStyle(.tertiary)
+                                if renamingId == conv.id {
+                                    HStack {
+                                        Spacer()
+                                        Text(i18n["chat.press_enter"]).font(.system(size: 8)).foregroundStyle(.tertiary)
+                                    }
+                                }
                             }
                             .padding(.horizontal, 12).padding(.vertical, 8)
-                            .background(RoundedRectangle(cr: 8).fill(.ultraThinMaterial.opacity(0.5)))
-                            .onTapGesture { vm.loadConversation(conv) }
+                            .background(RoundedRectangle(cr: 8).fill(renamingId == conv.id ? AnyShapeStyle(Color.blue.opacity(0.08)) : AnyShapeStyle(Color.primary.opacity(0.03))))
+                            .onTapGesture {
+                                if renamingId == conv.id { return }
+                                vm.loadConversation(conv)
+                            }
                             .contextMenu {
+                                Button {
+                                    renamingId = conv.id
+                                    renameText = conv.title
+                                } label: { Label(i18n["chat.rename"], systemImage: "pencil") }
+                                Button {
+                                    exportConversation(conv)
+                                } label: { Label(i18n["export.markdown"], systemImage: "arrow.down.doc") }
                                 Button(role: .destructive) {
                                     vm.deleteConversation(conv)
                                 } label: { Label(i18n["ui.delete"], systemImage: "trash") }
@@ -779,34 +946,91 @@ struct ChatView: View {
     }
 
     func send() {
-        guard !t.isEmpty else { return }
+        guard !t.isEmpty || !attachedFiles.isEmpty else { return }
         let text = t; t = ""
-        vm.sendMessage(text)
+        
+        // Read attached files
+        var fileContents: [(filename: String, content: String)] = []
+        for url in attachedFiles {
+            if let content = try? String(contentsOf: url, encoding: .utf8) {
+                fileContents.append((url.lastPathComponent, String(content.prefix(8000))))
+            } else if let data = try? Data(contentsOf: url) {
+                fileContents.append((url.lastPathComponent, "[\(I18NManager.shared["chat.binary_file"]): \(ByteCountFormatter().string(fromByteCount: Int64(data.count)))]"))
+            }
+        }
+        
+        // Build message with file context
+        var fullText = text
+        if !fileContents.isEmpty {
+            let fileLines = fileContents.map { "📎 \($0.filename):\n\($0.content)" }
+            if !text.isEmpty {
+                fullText = text + "\n\n" + I18NManager.shared["chat.attached_sep"] + "\n" + fileLines.joined(separator: "\n\n---\n\n")
+            } else {
+                fullText = I18NManager.shared["chat.analyze_files"] + "\n\n" + fileLines.joined(separator: "\n\n---\n\n")
+            }
+        }
+        
+        // Stop accessing security-scoped resources
+        for url in attachedFiles { url.stopAccessingSecurityScopedResource() }
+        attachedFiles.removeAll()
+        
+        vm.sendMessage(fullText, reasoning: reasoningEnabled)
+    }
+    
+    func renameConversation(_ conv: PetViewModel.Conversation) {
+        let trimmed = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { renamingId = nil; return }
+        if let idx = vm.conversations.firstIndex(where: { $0.id == conv.id }) {
+            vm.conversations[idx].title = trimmed
+            vm.persistConversations()
+        }
+        renamingId = nil
+    }
+
+    func exportConversation(_ conv: PetViewModel.Conversation) {
+        var md = "# \(conv.title)\n\n"
+        for msg in conv.messages {
+            let tag = msg.isUser ? I18NManager.shared["chat.user_tag"] : I18NManager.shared["chat.ai_tag"]
+            md += "**\(tag)**\n\n\(msg.text)\n\n---\n\n"
+        }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(conv.title.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")).md"
+        panel.begin { resp in
+            if resp == .OK, let url = panel.url {
+                try? md.write(to: url, atomically: true, encoding: .utf8)
+            }
+        }
+    }
+
+    func fileIcon(for ext: String) -> String {
+        let ext = ext.lowercased()
+        switch ext {
+        case "swift": return "swift"
+        case "py": return "python"
+        case "js", "ts", "jsx", "tsx": return "brain.head.profile"
+        case "json", "yaml", "yml", "toml": return "curlybraces"
+        case "txt", "md", "rst": return "doc.text"
+        case "pdf": return "doc.richtext"
+        case "png", "jpg", "jpeg", "gif", "webp": return "photo"
+        case "html", "htm": return "chevron.left.forwardslash.chevron.right"
+        case "css": return "paintpalette"
+        case "sh", "bash", "zsh": return "terminal"
+        default: return "doc"
+        }
     }
 }
 
 struct ChatBubble: View {
     @EnvironmentObject var i18n: I18NManager
-    private var navItems: [NavItem] {
-        [
-            NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "bubble.left.and.bubble.right.fill", title: i18n["sidebar.chat"], tab: .chat),
-            NavItem(icon: "cpu.fill", title: i18n["sidebar.models"], tab: .models),
-            NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
-        ]
-    }
 
     let m: PetViewModel.ChatMessage
     @State private var showCopy = false
-    @State private var codeBlocks: [CodeBlock] = []
-    
-    struct CodeBlock: Identifiable {
-        let id = UUID()
-        let language: String
-        let code: String
-        let range: Range<String.Index>
-    }
+    @State private var cachedBlocks: [BlockItem] = []
+    // ── Reasoning / Answer split ──
+    @State private var reasoningBlocks: [BlockItem] = []
+    @State private var answerBlocks: [BlockItem] = []
+    @State private var hasReasoning = false
+    @State private var reasoningExpanded = false
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 5) {
@@ -819,8 +1043,39 @@ struct ChatBubble: View {
             }
 
             VStack(alignment: m.isUser ? .trailing : .leading, spacing: 4) {
-                // 解析消息：拆分为文本段 + 代码块
-                ForEach(parseBlocks(), id: \.id) { block in
+                // ── 推理过程（可折叠）──
+                if hasReasoning, !reasoningBlocks.isEmpty {
+                    DisclosureGroup(
+                        isExpanded: $reasoningExpanded,
+                        content: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                ForEach(reasoningBlocks, id: \.id) { block in
+                                    switch block.kind {
+                                    case .text(let text):
+                                        Text(text)
+                                            .font(.system(size: 11.5, design: .rounded))
+                                            .foregroundStyle(.orange.opacity(0.8))
+                                    case .code(let info):
+                                        CodeSegment(language: info.lang, code: info.code)
+                                    }
+                                }
+                            }
+                            .padding(6)
+                        },
+                        label: {
+                            Label(i18n["chat.reasoning_toggle"], systemImage: "brain.head.profile")
+                                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                                .foregroundStyle(.orange)
+                        }
+                    )
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 4)
+                    .background(RoundedRectangle(cr: 8).fill(Color.orange.opacity(0.05)))
+                    .overlay(RoundedRectangle(cr: 8).strokeBorder(Color.orange.opacity(0.15), lineWidth: 0.5))
+                }
+                
+                // ── 回答内容 ──
+                ForEach(answerBlocks, id: \.id) { block in
                     switch block.kind {
                     case .text(let text):
                         Text(text)
@@ -854,7 +1109,7 @@ struct ChatBubble: View {
                             .foregroundStyle(showCopy ? Color.green : Color.secondary)
                     }
                     .buttonStyle(.plain)
-                    .help("复制")
+                    .help(i18n["chat.copy_code"])
                 }
             }
 
@@ -865,6 +1120,18 @@ struct ChatBubble: View {
                     Circle().fill(.ultraThinMaterial).frame(width: 24, height: 24)
                     Image(systemName: "person.fill").font(.system(size: 9)).foregroundStyle(.secondary)
                 }
+            }
+        }
+        .onAppear {
+            guard !m.isUser else { answerBlocks = parseBlocks(m.text); return }
+            let (r, a) = splitReasoning(m.text)
+            if let r = r, let a = a {
+                hasReasoning = true
+                reasoningBlocks = parseBlocks(r)
+                answerBlocks = parseBlocks(a)
+            } else {
+                hasReasoning = false
+                answerBlocks = parseBlocks()
             }
         }
     }
@@ -878,39 +1145,70 @@ extension ChatBubble {
     struct BlockItem: Identifiable { let id = UUID(); let kind: BlockKind }
     struct CodeInfo { let lang: String; let code: String }
     
-    func parseBlocks() -> [BlockItem] {
-        let chars = Array(m.text)
+    func splitReasoning(_ text: String) -> (reasoning: String?, answer: String?) {
+        let markers = ["📝", "**回答**", "**答案**", "\n---\n"]
+        var bestPos: String.Index? = nil
+        var bestMarker = ""
+        for marker in markers {
+            if let range = text.range(of: marker) {
+                if bestPos == nil || range.lowerBound < bestPos! {
+                    bestPos = range.lowerBound
+                    bestMarker = marker
+                }
+            }
+        }
+        guard let pos = bestPos else { return (nil, nil) }
+        let reasoning = String(text[..<pos]).trimmingCharacters(in: .whitespacesAndNewlines)
+        let answerStart = text.index(pos, offsetBy: bestMarker.count)
+        let answer = String(text[answerStart...]).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !reasoning.isEmpty, !answer.isEmpty else { return (nil, nil) }
+        return (reasoning, answer)
+    }
+    
+    func parseBlocks(_ text: String = "") -> [BlockItem] {
+        let chars = Array(text.isEmpty ? m.text : text)
         let n = chars.count
         var items: [BlockItem] = []
         var pos = 0
         var buf = ""
         
         while pos < n {
-            // Check for ``` code fence
-            if pos + 2 < n, chars[pos] == "`", chars[pos+1] == "`", chars[pos+2] == "`" {
-                if !buf.isEmpty { items.append(BlockItem(kind: .text(buf))); buf = "" }
-                let startPos = pos
-                pos += 3
-                // Read language hint
-                var lang = ""
-                while pos < n, chars[pos] != "\n" { lang.append(chars[pos]); pos += 1 }
-                if pos < n { pos += 1 }
-                // Read code until closing ```
-                var code = ""
-                var foundClose = false
-                while pos < n {
-                    if pos + 2 < n, chars[pos] == "`", chars[pos+1] == "`", chars[pos+2] == "`" {
-                        pos += 3
-                        if pos < n, chars[pos] == "\n" { pos += 1 }
-                        foundClose = true; break
+            if chars[pos] == "`" {
+                _ = pos
+                var fenceLen = 0
+                while pos < n, chars[pos] == "`" { fenceLen += 1; pos += 1 }
+                if fenceLen >= 3 {
+                    if !buf.isEmpty { items.append(BlockItem(kind: .text(buf))); buf = "" }
+                    var lang = ""
+                    while pos < n, chars[pos] != "\n" { lang.append(chars[pos]); pos += 1 }
+                    if pos < n { pos += 1 }
+                    var code = ""
+                    var foundClose = false
+                    while pos < n {
+                        if chars[pos] == "`" {
+                            _ = pos
+                            var cnt = 0
+                            while pos < n, chars[pos] == "`" { cnt += 1; pos += 1 }
+                            if cnt == fenceLen {
+                                if pos < n, chars[pos] == "\n" { pos += 1 }
+                                foundClose = true; break
+                            } else {
+                                for _ in 0..<cnt { code.append("`") }
+                            }
+                        } else {
+                            code.append(chars[pos]); pos += 1
+                        }
                     }
-                    code.append(chars[pos]); pos += 1
-                }
-                if foundClose {
-                    items.append(BlockItem(kind: .code(CodeInfo(lang: lang.trimmingCharacters(in: .whitespaces), code: code.trimmingCharacters(in: .newlines)))))
+                    if foundClose {
+                        items.append(BlockItem(kind: .code(CodeInfo(lang: lang.trimmingCharacters(in: .whitespaces), code: code.trimmingCharacters(in: .newlines)))))
+                    } else {
+                        // restore opening fence as text
+                        for _ in 0..<fenceLen { buf.append("`") }
+                        buf += code
+                    }
                 } else {
-                    // Unclosed fence: treat as text
-                    buf += String(chars[startPos..<pos])
+                    // 1-2 backticks: inline code, not a fence
+                    for _ in 0..<fenceLen { buf.append("`") }
                 }
             } else {
                 buf.append(chars[pos]); pos += 1
@@ -924,15 +1222,6 @@ extension ChatBubble {
 // ── Code Block Segment (simplified) ──
 struct CodeSegment: View {
     @EnvironmentObject var i18n: I18NManager
-    private var navItems: [NavItem] {
-        [
-            NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "bubble.left.and.bubble.right.fill", title: i18n["sidebar.chat"], tab: .chat),
-            NavItem(icon: "cpu.fill", title: i18n["sidebar.models"], tab: .models),
-            NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
-        ]
-    }
 
     let language: String
     let code: String
@@ -950,7 +1239,7 @@ struct CodeSegment: View {
                     copied = true
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
                 } label: {
-                    HStack(spacing: 3) { Image(systemName: copied ? "checkmark" : "doc.on.doc").font(.system(size: 9)); Text(copied ? i18n["chat.copied"] : "复制").font(.system(size: 9)) }
+                    HStack(spacing: 3) { Image(systemName: copied ? "checkmark" : "doc.on.doc").font(.system(size: 9)); Text(copied ? i18n["chat.copied"] : i18n["chat.copy_code"]).font(.system(size: 9)) }
                         .padding(.horizontal, 12).padding(.vertical, 2).background(Capsule().fill(.primary.opacity(0.08))).foregroundStyle(.secondary)
                 }.buttonStyle(.plain)
                 Button {
@@ -958,7 +1247,7 @@ struct CodeSegment: View {
                     let panel = NSSavePanel(); panel.nameFieldStringValue = "code.\(ext)"
                     panel.begin { resp in if resp == .OK, let url = panel.url { try? code.write(to: url, atomically: true, encoding: .utf8) } }
                 } label: {
-                    HStack(spacing: 3) { Image(systemName: "arrow.down.circle").font(.system(size: 9)); Text("下载").font(.system(size: 9)) }
+                    HStack(spacing: 3) { Image(systemName: "arrow.down.circle").font(.system(size: 9)); Text(i18n["ui.download"]).font(.system(size: 9)) }
                         .padding(.horizontal, 12).padding(.vertical, 2).background(Capsule().fill(.primary.opacity(0.08))).foregroundStyle(.secondary)
                 }.buttonStyle(.plain)
             }.padding(.horizontal, 10).padding(.vertical, 5).background(.primary.opacity(0.04))
@@ -1027,7 +1316,7 @@ struct ModelManagerView: View {
                             switch tab {
                             case .community: return i18n["models.community"]
                             case .local: return i18n["models.local"]
-                            case .downloads: return "队列"
+                            case .downloads: return i18n["download.queue_tab"]
                             case .lmStudio: return "LM Studio"
                             }
                         }()
@@ -1093,6 +1382,7 @@ struct ModelManagerView: View {
 // ── Download Queue ──
 struct DownloadQueueView: View {
     @EnvironmentObject var i18n: I18NManager
+    @ObservedObject var dm = ModelDownloadManager.shared
     private var navItems: [NavItem] {
         [
             NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
@@ -1106,20 +1396,21 @@ struct DownloadQueueView: View {
     @EnvironmentObject var vm: PetViewModel
 
     var body: some View {
-        let tasks = Array(vm.downloadManager.downloads.values)
-        if tasks.isEmpty {
+        let tasks = Array(dm.downloads.values)
+        let mlxActive = dm.mlxProgress.filter { $0.value > 0 && $0.value < 1.0 }
+        if tasks.isEmpty && mlxActive.isEmpty {
             est("arrow.down.circle", i18n["models.no_downloads"], i18n["models.start_download"])
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Label("\(vm.downloadManager.activeCount) 个进行中", systemImage: "arrow.down.circle")
+                    Label(I18NManager.shared["download.in_progress_count"].replacingOccurrences(of: "{count}", with: String(dm.activeCount + mlxActive.count)), systemImage: "arrow.down.circle")
                         .font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
                     Spacer()
-                    Text("\(vm.downloadManager.completedModels.count) 已完成").font(.system(size: 10)).foregroundStyle(.green)
-                    if vm.downloadManager.activeCount > 0 {
+                    Text(i18n["models.completed"].replacingOccurrences(of: "{count}", with: String(dm.completedModels.count))).font(.system(size: 10)).foregroundStyle(.green)
+                    if dm.activeCount + mlxActive.count > 0 {
                         Button(i18n["models.cancel_all"]) {
-                            for t in vm.downloadManager.downloads.values {
-                                if case .downloading = t.status { vm.downloadManager.cancelDownload(id: t.id) }
+                            for t in dm.downloads.values {
+                                if case .downloading = t.status { dm.cancelDownload(id: t.id) }
                             }
                         }.font(.system(size: 10)).foregroundStyle(.red)
                     }
@@ -1129,7 +1420,7 @@ struct DownloadQueueView: View {
                         Image(systemName: "folder").font(.system(size: 11)).foregroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
-                    .help("打开 Models 文件夹")
+                    .help(i18n["models.open_folder"])
                 }.padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 6)
 
                 ScrollView {
@@ -1140,6 +1431,11 @@ struct DownloadQueueView: View {
                             return aActive < bActive
                         }))) { task in
                             DownloadTaskRow(task: task)
+                        }
+                        ForEach(Array(mlxActive.keys.sorted()), id: \.self) { repo in
+                            MLXDownloadRow(repo: repo,
+                                           progress: dm.mlxProgress[repo] ?? 0,
+                                           statusText: dm.mlxStatusText[repo] ?? "")
                         }
                     }.padding(.horizontal, 12).padding(.vertical, 8)
                 }
@@ -1178,7 +1474,7 @@ struct DownloadTaskRow: View {
                     Text(task.status.label).font(.system(size: 9.5)).foregroundStyle(statusColor)
                     if case .downloading = task.status, task.totalBytes > 0 {
                         Text("·").foregroundStyle(.tertiary)
-                        Text(formatBytes(task.downloadedBytes) + " / " + formatBytes(task.totalBytes))
+                        Text(fmtBytes(task.downloadedBytes) + " / " + fmtBytes(task.totalBytes))
                             .font(.system(size: 9, design: .monospaced)).foregroundStyle(.tertiary)
                         if task.speedBytesPerSec > 0 {
                             Text("·").foregroundStyle(.tertiary)
@@ -1213,18 +1509,18 @@ struct DownloadTaskRow: View {
         .contextMenu {
             if case .downloading = task.status {
                 Button { vm.cancelDownload(id: task.id) } label: {
-                    Label("取消下载", systemImage: "xmark.circle")
+                    Label(i18n["models.cancel_download"], systemImage: "xmark.circle")
                 }
             }
             if case .completed(let path) = task.status {
                 Button {
                     NSWorkspace.shared.selectFile(path, inFileViewerRootedAtPath: "")
                 } label: {
-                    Label("在 Finder 中显示", systemImage: "folder")
+                    Label(i18n["ui.open_folder"], systemImage: "folder")
                 }
                 Divider()
                 Button(role: .destructive) { vm.deleteModelFile(id: task.id) } label: {
-                    Label("删除文件", systemImage: "trash")
+                    Label(i18n["models.delete_files"], systemImage: "trash")
                 }
             }
             if case .failed = task.status {
@@ -1236,7 +1532,7 @@ struct DownloadTaskRow: View {
             Button {
                 NSWorkspace.shared.open(URL(fileURLWithPath: ModelDownloadManager.modelsDir))
             } label: {
-                Label("打开 Models 文件夹", systemImage: "folder.badge.gearshape")
+                Label(i18n["models.open_folder"], systemImage: "folder.badge.gearshape")
             }
         }
     }
@@ -1282,11 +1578,11 @@ struct DownloadTaskRow: View {
         case .pending, .downloading:
             Button { vm.cancelDownload(id: task.id) } label: {
                 Image(systemName: "xmark.circle.fill").font(.system(size: 16)).foregroundStyle(.secondary)
-            }.buttonStyle(.plain).help("取消下载")
+            }.buttonStyle(.plain).help(i18n["models.cancel_download"])
         case .completed:
             Menu {
                 Button { vm.deleteModelFile(id: task.id) } label: {
-                    Label("删除文件", systemImage: "trash")
+                    Label(i18n["models.delete_files"], systemImage: "trash")
                 }
             } label: {
                 Image(systemName: "ellipsis.circle.fill").font(.system(size: 16)).foregroundStyle(.secondary)
@@ -1297,25 +1593,55 @@ struct DownloadTaskRow: View {
         case .failed:
             Button { vm.retryDownload(id: task.id) } label: {
                 Image(systemName: "arrow.clockwise.circle.fill").font(.system(size: 16)).foregroundStyle(.blue)
-            }.buttonStyle(.plain).help("重试")
+            }.buttonStyle(.plain).help(i18n["ui.retry"])
         case .cancelled:
             Button { vm.retryDownload(id: task.id) } label: {
                 Image(systemName: "arrow.clockwise.circle.fill").font(.system(size: 16)).foregroundStyle(.blue)
-            }.buttonStyle(.plain).help("重试")
+            }.buttonStyle(.plain).help(i18n["ui.retry"])
         }
     }
 
-    func formatBytes(_ b: Int64) -> String {
-        if b < 1024 { return "\(b) B" }
-        if b < 1048576 { return String(format: "%.1f KB", Double(b)/1024) }
-        if b < 1073741824 { return String(format: "%.1f MB", Double(b)/1048576) }
-        return String(format: "%.2f GB", Double(b)/1073741824)
-    }
 
     func formatSpeed(_ bps: Double) -> String {
         if bps < 1024 { return String(format: "%.0f B/s", bps) }
         if bps < 1048576 { return String(format: "%.1f KB/s", bps/1024) }
         return String(format: "%.1f MB/s", bps/1048576)
+    }
+}
+
+// MARK: - MLX Download Row (队列中展示 MLX 下载进度)
+struct MLXDownloadRow: View {
+    let repo: String
+    let progress: Double
+    let statusText: String
+
+    var displayName: String {
+        let parts = repo.components(separatedBy: "/").last ?? repo
+        return parts
+            .replacingOccurrences(of: "mlx-community--", with: "")
+            .replacingOccurrences(of: "-", with: " ")
+            .split(separator: " ")
+            .map { $0.prefix(1).uppercased() + $0.dropFirst() }
+            .joined(separator: " ")
+            + " (MLX)"
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ProgressView(value: progress, total: 1.0)
+                .progressViewStyle(.linear)
+                .frame(width: 80)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(displayName).font(.system(size: 10, weight: .medium)).lineLimit(1)
+                Text(statusText).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer()
+            Text(String(format: "%.0f%%", progress * 100))
+                .font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(RoundedRectangle(cr: 8).fill(.ultraThinMaterial))
     }
 }
 
@@ -1348,15 +1674,12 @@ struct MLXList: View {
         MLXModel(name: "MLX Gemma 4 E2B", author: "Google", size: "~1.3 GB", downloads: "2.8M",
             tags: ["轻量", "开放"], gradient: [c("#4285F4"), c("#669df6")],
             desc: "Google Gemma 4 2B MLX 版，Apple Silicon 原生。", params: "2B",
-            hfRepo: "mlx-community/gemma-4-2b-it-4bit"),
+            hfRepo: "mlx-community/gemma-4-e2b-it-4bit"),
         MLXModel(name: "MLX Gemma 4 E4B", author: "Google", size: "~2.5 GB", downloads: "3.5M",
             tags: ["均衡", "开放"], gradient: [c("#4285F4"), c("#8ab4f8")],
             desc: "Google Gemma 4 4B MLX 版，轻量高性能。", params: "4B",
-            hfRepo: "mlx-community/gemma-4-4b-it-4bit"),
-        MLXModel(name: "MLX Gemma 4 26B MoE", author: "Google", size: "~15 GB", downloads: "4.1M",
-            tags: ["MoE", "旗舰"], gradient: [c("#4285F4"), c("#1a73e8")],
-            desc: "Google Gemma 4 MoE MLX 版，26B/6B 高效旗舰。", params: "26B/6B",
-            hfRepo: "mlx-community/gemma-4-26b-it-4bit"),
+            hfRepo: "mlx-community/gemma-4-e4b-it-4bit"),
+        // NOTE: Gemma 4 26B MoE MLX 暂未上线 mlx-community
         MLXModel(name: "MLX Gemma 4 31B", author: "Google", size: "~18 GB", downloads: "3.9M",
             tags: ["旗舰", "开放"], gradient: [c("#1a73e8"), c("#174ea6")],
             desc: "Google Gemma 4 31B MLX 版，最强开放模型之一。", params: "31B",
@@ -1386,10 +1709,7 @@ struct MLXList: View {
             tags: ["MoE", "高速"], gradient: [c("#0ea5e9"), c("#38bdf8")],
             desc: "DeepSeek V4 Flash MLX 版，MoE 高效推理。", params: "37B/4B",
             hfRepo: "mlx-community/DeepSeek-V4-Flash-4bit"),
-        MLXModel(name: "MLX Kimi K2.6", author: "Moonshot", size: "~18 GB", downloads: "4.7M",
-            tags: ["国产", "128K"], gradient: [c("#10b981"), c("#34d399")],
-            desc: "月之暗面 Kimi K2.6 MLX 版，超长上下文。", params: "32B",
-            hfRepo: "mlx-community/Kimi-K2.6-4bit"),
+        // NOTE: Kimi K2.6 MLX 暂未上线 mlx-community
     ]
 
     var filtered: [MLXModel] {
@@ -1409,6 +1729,7 @@ struct MLXList: View {
 
 struct MLXCard: View {
     @EnvironmentObject var i18n: I18NManager
+    @ObservedObject var dm = ModelDownloadManager.shared
     private var navItems: [NavItem] {
         [
             NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
@@ -1421,6 +1742,20 @@ struct MLXCard: View {
 
     let m: MLXList.MLXModel
     @EnvironmentObject var vm: PetViewModel
+    
+    private var isDownloading: Bool {
+        let p = dm.mlxProgress[m.hfRepo] ?? 0
+        return p > 0 && p < 1.0
+    }
+    private var isDone: Bool {
+        return (dm.mlxProgress[m.hfRepo] ?? 0) >= 1.0
+    }
+    private var progress: Double {
+        dm.mlxProgress[m.hfRepo] ?? 0
+    }
+    private var statusLabel: String {
+        dm.mlxStatusText[m.hfRepo] ?? ""
+    }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -1444,16 +1779,47 @@ struct MLXCard: View {
             }
             Spacer()
             Button {
-                // MLX 模型通过 mlx_lm.server 加载
-                vm.showToast("🚀 MLX 引擎加载中…")
-                print("[MLX] Queue download for \(m.name) → \(m.hfRepo)")
+                guard !isDownloading && !isDone else { return }
+                vm.showToast(I18NManager.shared["toast.mlx_mirror_download"].replacingOccurrences(of: "{name}", with: m.name))
+                print("[MLX] 下载: \(m.hfRepo)")
+                
+                ModelDownloadManager.shared.downloadMLXRepo(repo: m.hfRepo) { ok, path in
+                    DispatchQueue.main.async {
+                        if ok {
+                            vm.showToast(I18NManager.shared["toast.mlx_done"]
+                                .replacingOccurrences(of: "{name}", with: m.name)
+                                .replacingOccurrences(of: "{path}", with: path))
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                vm.chatEngine = "mlx"
+                            }
+                        } else {
+                            // 下载失败时清除进度，允许重试
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                self.dm.mlxProgress.removeValue(forKey: m.hfRepo)
+                                self.dm.mlxStatusText.removeValue(forKey: m.hfRepo)
+                            }
+                            vm.showToast(I18NManager.shared["toast.mlx_failed"].replacingOccurrences(of: "{name}", with: m.name))
+                            print("[MLX] ❌ 下载失败: \(path)")
+                        }
+                    }
+                }
             } label: {
-                Text("加载").font(.system(size: 9, weight: .medium))
-                    .padding(.horizontal, 10).padding(.vertical, 4)
-                    .background(Capsule().fill(.orange.opacity(0.15)))
-                    .foregroundStyle(.orange)
+                HStack(spacing: 4) {
+                    if isDownloading {
+                        ProgressView(value: progress)
+                            .progressViewStyle(.circular)
+                            .scaleEffect(0.5).frame(width: 12, height: 12)
+                    }
+                    Text(isDone ? i18n["models.downloaded"] : isDownloading ? statusLabel : i18n["models.download"])
+                        .font(.system(size: 9, weight: .medium))
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .padding(.horizontal, 10).padding(.vertical, 4)
+                .background(Capsule().fill(isDownloading ? .orange.opacity(0.25) : isDone ? .green.opacity(0.2) : .orange.opacity(0.15)))
+                .foregroundStyle(isDownloading ? .orange : isDone ? .green : .orange)
             }
             .buttonStyle(.plain)
+            .disabled(isDownloading)
         }
         .padding(9)
         .background(RoundedRectangle(cr: 12).fill(.ultraThinMaterial.opacity(0.4)))
@@ -1554,33 +1920,33 @@ struct HFList: View {
                 quantizations: [q("Q4_K_M"), q("Q5_K_M"), q("Q8_0")],
                 tags: ["去审查", "进攻型"], gradient: [c("#ef4444"), c("#f97316")],
                 desc: "Gemma 4 4B 去审查进攻版，HauhauCS 调校，无安全对齐。", params: "4B",
-                hfRepo: "HauhauCS/Gemma-4-E4B-Uncensored-HauhauCS-Aggressive", hasMMProj: true, mmprojRepo: "HauhauCS/Gemma-4-E4B-Uncensored-HauhauCS-Aggressive", mmprojFile: "mmproj-Q8_K_P.gguf"),
+                hfRepo: "HauhauCS/Gemma-4-E4B-Uncensored-HauhauCS-Aggressive", hasMMProj: true, mmprojRepo: "HauhauCS/Gemma-4-E4B-Uncensored-HauhauCS-Aggressive", mmprojFile: "mmproj-Gemma-4-E4B-Uncensored-HauhauCS-Aggressive-f16.gguf"),
             HuggingModel(name: "Gemma 4 E2B Uncensored", author: "HauhauCS", size: "~1.5 GB", downloads: "4.8K",
                 quantizations: [q("Q4_K_M"), q("Q8_0")],
                 tags: ["去审查", "轻量"], gradient: [c("#ef4444"), c("#dc2626")],
                 desc: "Gemma 4 2B 去审查版，HauhauCS 进攻型调校，极轻量无限制。", params: "2B",
-                hfRepo: "HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive", hasMMProj: true, mmprojRepo: "HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive", mmprojFile: "mmproj-Q8_K_P.gguf"),
+                hfRepo: "HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive", hasMMProj: true, mmprojRepo: "HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive", mmprojFile: "mmproj-Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-f16.gguf"),
             // ━━━ Gemma 4 ━━━
             HuggingModel(name: "Gemma 4 E2B", author: "Google", size: "~1.5 GB", downloads: "3.8M",
                 quantizations: [q("IQ2_XXS"), q("IQ3_XXS"), q("Q4_K_M"), q("Q5_K_M"), awq(), gptq(), fp8()],
                 tags: ["轻量", "开放"], gradient: [c("#4285F4"), c("#669df6")],
                 desc: "Google Gemma 4 2B，开放商用。", params: "2B",
-                hfRepo: "bartowski/gemma-4-2b-it-GGUF", hasMMProj: true, mmprojRepo: "bartowski/gemma-4-4b-it-GGUF", mmprojFile: "mmproj-Q8_K_P.gguf"),
+                hfRepo: "bartowski/gemma-4-2b-it-GGUF", hasMMProj: true, mmprojRepo: "bartowski/gemma-4-4b-it-GGUF", mmprojFile: "mmproj-gemma-4-4b-it-f16.gguf"),
             HuggingModel(name: "Gemma 4 E4B", author: "Google", size: "~2.8 GB", downloads: "4.2M",
                 quantizations: [q("IQ2_XXS"), q("IQ3_XXS"), q("Q4_K_M"), q("Q5_K_M"), awq(), gptq(), fp8()],
                 tags: ["均衡", "开放"], gradient: [c("#4285F4"), c("#8ab4f8")],
                 desc: "Google Gemma 4 4B，轻量高性能。", params: "4B",
-                hfRepo: "bartowski/gemma-4-4b-it-GGUF", hasMMProj: true, mmprojRepo: "bartowski/gemma-4-4b-it-GGUF", mmprojFile: "mmproj-Q8_K_P.gguf"),
+                hfRepo: "bartowski/gemma-4-4b-it-GGUF", hasMMProj: true, mmprojRepo: "bartowski/gemma-4-4b-it-GGUF", mmprojFile: "mmproj-gemma-4-4b-it-f16.gguf"),
             HuggingModel(name: "Gemma 4 26B MoE", author: "Google", size: "~16 GB", downloads: "5.9M",
                 quantizations: [q("IQ2_XXS"), q("IQ3_XXS"), q("Q4_K_M"), q("Q5_K_M"), awq(), gptq(), fp8()],
                 tags: ["MoE", "旗舰"], gradient: [c("#4285F4"), c("#1a73e8")],
                 desc: "Google Gemma 4 MoE，26B/6B 高效旗舰。", params: "26B/6B",
-                hfRepo: "bartowski/gemma-4-26b-it-GGUF", hasMMProj: true, mmprojRepo: "bartowski/gemma-4-4b-it-GGUF", mmprojFile: "mmproj-Q8_K_P.gguf"),
+                hfRepo: "bartowski/gemma-4-26b-it-GGUF", hasMMProj: true, mmprojRepo: "bartowski/gemma-4-4b-it-GGUF", mmprojFile: "mmproj-gemma-4-4b-it-f16.gguf"),
             HuggingModel(name: "Gemma 4 31B", author: "Google", size: "~19 GB", downloads: "5.1M",
                 quantizations: [q("IQ2_XXS"), q("IQ3_XXS"), q("Q4_K_M"), q("Q5_K_M"), awq(), gptq(), fp8()],
                 tags: ["旗舰", "开放"], gradient: [c("#1a73e8"), c("#174ea6")],
                 desc: "Google Gemma 4 31B，最强开放模型之一。", params: "31B",
-                hfRepo: "bartowski/gemma-4-31b-it-GGUF", hasMMProj: true, mmprojRepo: "bartowski/gemma-4-4b-it-GGUF", mmprojFile: "mmproj-Q8_K_P.gguf"),
+                hfRepo: "bartowski/gemma-4-31b-it-GGUF", hasMMProj: true, mmprojRepo: "bartowski/gemma-4-4b-it-GGUF", mmprojFile: "mmproj-gemma-4-4b-it-f16.gguf"),
             // ━━━ Qwen 3.5 ━━━
             HuggingModel(name: "Qwen 3.5 0.8B", author: "Qwen", size: "~600 MB", downloads: "3.2M",
                 quantizations: [q("Q2_K"), q("Q4_K_M"), q("Q5_K_M"), q("Q6_K"), awq(), gptq(), fp8()],
@@ -1695,23 +2061,23 @@ struct HFList: View {
                 quantizations: [q("Q4_K_M"), awq()],
                 tags: ["国产", "多模态"], gradient: [c("#8b5cf6"), c("#d8b4fe")],
                 desc: "商汤 SenseNova U1，国产多模态新标杆。", params: "32B",
-                hfRepo: "bartowski/SenseNova-U1-GGUF", hasMMProj: true, mmprojRepo: "bartowski/SenseNova-U1-GGUF", mmprojFile: "mmproj-Q8_K_P.gguf"),
+                hfRepo: "bartowski/SenseNova-U1-GGUF", hasMMProj: true, mmprojRepo: "bartowski/SenseNova-U1-GGUF", mmprojFile: "mmproj-SenseNova-U1-f16.gguf"),
             // ━━━ Llama 4 ━━━
             HuggingModel(name: "Llama 4 Scout", author: "Meta", size: "~11 GB", downloads: "7.2M",
                 quantizations: [q("Q4_K_M"), awq()],
                 tags: ["多模态", "轻量"], gradient: [c("#f59e0b"), c("#f97316")],
                 desc: "Meta Llama 4 Scout，17B 多模态。", params: "17B",
-                hfRepo: "bartowski/Llama-4-Scout-17B-Instruct-GGUF", hasMMProj: true, mmprojRepo: "bartowski/Llama-4-Scout-17B-Instruct-GGUF", mmprojFile: "mmproj-Q8_K_P.gguf"),
+                hfRepo: "bartowski/Llama-4-Scout-17B-Instruct-GGUF", hasMMProj: true, mmprojRepo: "bartowski/Llama-4-Scout-17B-Instruct-GGUF", mmprojFile: "mmproj-Llama-4-Scout-17B-Instruct-f16.gguf"),
             HuggingModel(name: "Llama 4 Maverick", author: "Meta", size: "~42 GB", downloads: "6.8M",
                 quantizations: [q("Q4_K_M"), awq()],
                 tags: ["通用", "旗舰"], gradient: [c("#f59e0b"), c("#ef4444")],
                 desc: "Meta Llama 4 Maverick，70B 通用旗舰。", params: "70B",
-                hfRepo: "bartowski/Meta-Llama-4-Maverick-17B-128E-Instruct-GGUF", hasMMProj: true, mmprojRepo: "bartowski/Meta-Llama-4-Maverick-17B-128E-Instruct-GGUF", mmprojFile: "mmproj-Q8_K_P.gguf"),
+                hfRepo: "bartowski/Meta-Llama-4-Maverick-17B-128E-Instruct-GGUF", hasMMProj: true, mmprojRepo: "bartowski/Meta-Llama-4-Maverick-17B-128E-Instruct-GGUF", mmprojFile: "mmproj-Meta-Llama-4-Maverick-17B-128E-Instruct-f16.gguf"),
             HuggingModel(name: "Llama 4 Ultra", author: "Meta", size: "~242 GB", downloads: "3.5M",
                 quantizations: [q("Q4_K_M"), awq(), fp8()],
                 tags: ["超大规模", "旗舰"], gradient: [c("#dc2626"), c("#f97316")],
                 desc: "Meta Llama 4 Ultra，405B 终极旗舰。", params: "405B",
-                hfRepo: "bartowski/Meta-Llama-4-Ultra-GGUF", hasMMProj: true, mmprojRepo: "bartowski/Meta-Llama-4-Ultra-GGUF", mmprojFile: "mmproj-Q8_K_P.gguf"),
+                hfRepo: "bartowski/Meta-Llama-4-Ultra-GGUF", hasMMProj: true, mmprojRepo: "bartowski/Meta-Llama-4-Ultra-GGUF", mmprojFile: "mmproj-Meta-Llama-4-Ultra-f16.gguf"),
             // ━━━ 其他 ━━━
             HuggingModel(name: "SmolAgent 2B", author: "HuggingFace", size: "~1.3 GB", downloads: "2.2M",
                 quantizations: [q("Q2_K"), q("Q4_K_M"), awq()],
@@ -1722,7 +2088,7 @@ struct HFList: View {
                 quantizations: [q("Q4_K_M"), fp8()],
                 tags: ["多模态", "视觉"], gradient: [c("#ec4899"), c("#8b5cf6")],
                 desc: "BARD 视觉语言模型，图文理解生成。", params: "14B",
-                hfRepo: "bartowski/BARD-VL-GGUF", hasMMProj: true, mmprojRepo: "bartowski/BARD-VL-GGUF", mmprojFile: "mmproj-Q8_K_P.gguf"),
+                hfRepo: "bartowski/BARD-VL-GGUF", hasMMProj: true, mmprojRepo: "bartowski/BARD-VL-GGUF", mmprojFile: "mmproj-BARD-VL-f16.gguf"),
         ]
     }
 }
@@ -1789,7 +2155,9 @@ struct ModelCard: View {
                     vm.downloadModel(m.name, repo: m.hfRepo, opt: opt, fileName: m.hfFile(opt: opt),
                         mmprojRepo: m.hasMMProj ? m.mmprojRepo : "", mmprojFile: m.hasMMProj ? m.mmprojFile : "")
                 } label: {
-                    Label("下载 \(opt.label) (\(opt.kind))", systemImage: "arrow.down.circle")
+                    Label(I18NManager.shared["download.action_label"]
+                            .replacingOccurrences(of: "{label}", with: opt.label)
+                            .replacingOccurrences(of: "{kind}", with: opt.kind), systemImage: "arrow.down.circle")
                 }
             }
             if m.hasMMProj {
@@ -1850,8 +2218,8 @@ struct ModelDetailSheet: View {
             // Specs
             HStack(spacing: 24) {
                 detailSpec("cpu", i18n["models.params"], m.params)
-                detailSpec("internaldrive", "大小", m.size)
-                detailSpec("arrow.down.to.line", "下载", m.downloads)
+                detailSpec("internaldrive", i18n["models.size"], m.size)
+                detailSpec("arrow.down.to.line", i18n["models.downloads"], m.downloads)
                 detailSpec("tag", i18n["models.quantization"], "\(m.quantizations.filter { !$0.isMMProj }.count)种")
             }.padding(.vertical, 14)
 
@@ -1887,7 +2255,7 @@ struct ModelDetailSheet: View {
                     Divider().padding(.horizontal, 20).padding(.vertical, 4)
                     HStack(spacing: 6) {
                         Image(systemName: "eye.fill").font(.system(size: 9)).foregroundStyle(.orange)
-                        Text("多模态").font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
+                        Text(i18n["models.multimodal"]).font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
                         Text(i18n["models.mmproj_hint"]).font(.system(size: 8)).foregroundStyle(.tertiary)
                     }.padding(.horizontal, 20)
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 4) {
@@ -1923,84 +2291,226 @@ struct ModelDetailSheet: View {
 }
 
 // ── Local Models ──
+/// 格式化字节数（独立函数，LocalModel 和 LocalModelRow 共用）
+private func fmtBytes(_ b: Int64) -> String {
+    if b < 1024 { return "\(b) B" }
+    if b < 1048576 { return String(format: "%.1f KB", Double(b)/1024) }
+    if b < 1073741824 { return String(format: "%.1f MB", Double(b)/1048576) }
+    return String(format: "%.2f GB", Double(b)/1073741824)
+}
+
+/// 从 GGUF 文件名提取参数量与量化类型
+func parseGGUFMetadata(_ name: String) -> (paramCount: String?, quantType: String?) {
+    let upper = name.uppercased()
+    var pc: String? = nil; var qt: String? = nil
+    // 参数量：匹配数字+B模式（7B, 13B, 1.5B, 70B, 405B, 0.5B 等）
+    let pPattern = #"(\d+\.?\d*)[bB]"#
+    if let r = upper.range(of: pPattern, options: .regularExpression) {
+        let m = String(upper[r]).filter { $0.isNumber || $0 == "." }
+        if let n = Double(m), n > 0 { pc = String(format: n.truncatingRemainder(dividingBy: 1) == 0 ? "%.0fB" : "%.1fB", n) }
+    }
+    // 量化类型：匹配 Q4_K_M, IQ3_S, F16 等
+    if let r = name.range(of: "[IQFB]\\d+[._]?\\d*(?:[._][KMLXS]+)*", options: .regularExpression) {
+        qt = String(name[r])
+    }
+    return (pc, qt)
+}
+
+/// 美化 MLX 模型名（mlx-community--Qwen3.5-4B-4bit → Qwen3.5 4B 4bit）
+func beautifyMLXName(_ raw: String) -> String {
+    var name = raw
+    if let idx = name.range(of: "--") { name = String(name[idx.upperBound...]) }
+    return name.replacingOccurrences(of: "-", with: " ")
+}
+
+/// 本地模型统一结构（GGUF + MLX）
+struct LocalModel: Identifiable {
+    let id = UUID()
+    let name: String           // 显示名
+    let engine: String          // "gguf" | "mlx"
+    let engineLabel: String     // "GGUF" | "MLX"
+    let engineIcon: String      // "shippingbox.fill" | "applelogo"
+    let engineColor: Color      // .green | .orange
+    let sizeBytes: Int64
+    let modDate: Date?
+    let dirPath: String         // 文件或目录完整路径
+    let modelKey: String        // 引擎内的标识 (GGUF: baseName, MLX: repo名)
+    let paramCount: String?     // 参数量，如 "7B"
+    let quantType: String?      // 量化类型，如 "Q4_K_M"
+    
+    var fileSize: String { fmtBytes(sizeBytes) }
+    var fileDate: Date? { modDate }
+}
+
+/// 模型详情 Popover
+struct ModelDetailPopover: View {
+    let m: LocalModel
+    @EnvironmentObject var i18n: I18NManager
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                ZStack {
+                    RoundedRectangle(cr: 6).fill(m.engineColor.opacity(0.15)).frame(width: 32, height: 32)
+                    Image(systemName: m.engineIcon).font(.system(size: 14, weight: .semibold)).foregroundStyle(m.engineColor)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(m.name).font(.system(size: 13, weight: .semibold, design: .rounded)).lineLimit(1)
+                    Text(m.engineLabel).font(.system(size: 10, design: .monospaced)).foregroundStyle(m.engineColor)
+                }
+            }
+            Divider()
+            Group {
+                HStack { Text(i18n["models.engine_id"]).font(.system(size: 10)).foregroundStyle(.secondary); Spacer(); Text(m.modelKey).font(.system(size: 10, design: .monospaced)) }
+                if let pc = m.paramCount {
+                    HStack { Text(i18n["models.params"]).font(.system(size: 10)).foregroundStyle(.secondary); Spacer(); Text(pc).font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.blue) }
+                }
+                if let qt = m.quantType {
+                    HStack { Text(i18n["models.quantization"]).font(.system(size: 10)).foregroundStyle(.secondary); Spacer(); Text(qt).font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.purple) }
+                }
+                HStack { Text(i18n["models.size"]).font(.system(size: 10)).foregroundStyle(.secondary); Spacer(); Text(m.fileSize).font(.system(size: 10, design: .monospaced)) }
+                if let date = m.modDate {
+                    HStack { Text(i18n["models.mod_date"]).font(.system(size: 10)).foregroundStyle(.secondary); Spacer(); Text(date, style: .date).font(.system(size: 10)) }
+                }
+                Divider()
+                HStack { Text(i18n["models.full_path"]).font(.system(size: 9)).foregroundStyle(.tertiary); Spacer() }
+                Text(m.dirPath).font(.system(size: 8.5, design: .monospaced)).foregroundStyle(.secondary).lineLimit(3)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding().frame(width: 320)
+    }
+}
+
 struct LocalModelRow: View {
     @EnvironmentObject var i18n: I18NManager
-    private var navItems: [NavItem] {
-        [
-            NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "bubble.left.and.bubble.right.fill", title: i18n["sidebar.chat"], tab: .chat),
-            NavItem(icon: "cpu.fill", title: i18n["sidebar.models"], tab: .models),
-            NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
-        ]
-    }
-
-    let name: String; let isDefault: Bool; let isSelected: Bool; let selectMode: Bool
+    let m: LocalModel
+    let isDefault: Bool; let isSelected: Bool; let selectMode: Bool
     let onToggle: () -> Void
-    let fileSize: String; let fileDate: Date?
     @EnvironmentObject var vm: PetViewModel
 
     var body: some View {
-        HStack {
+        HStack(spacing: 8) {
             if selectMode {
                 Button(action: onToggle) {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .font(.system(size: 12)).foregroundStyle(isSelected ? .blue : .secondary)
                 }.buttonStyle(.plain)
             }
-            Image(systemName: "shippingbox.fill").foregroundStyle(.green)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(name).font(.system(size: 12, design: .rounded))
+            // Engine icon
+            ZStack {
+                RoundedRectangle(cr: 6).fill(m.engineColor.opacity(0.15)).frame(width: 30, height: 30)
+                Image(systemName: m.engineIcon)
+                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(m.engineColor)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(m.name).font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(1)
                 HStack(spacing: 4) {
-                    Text("GGUF").font(.system(size: 8.5)).foregroundStyle(.tertiary)
+                    if let pc = m.paramCount {
+                        Text(pc).font(.system(size: 8, weight: .bold, design: .monospaced))
+                            .padding(.horizontal, 4).padding(.vertical, 1.5)
+                            .background(Capsule().fill(Color.blue.opacity(0.12)))
+                            .foregroundStyle(.blue)
+                    }
+                    if let qt = m.quantType {
+                        Text(qt).font(.system(size: 8, weight: .bold, design: .monospaced))
+                            .padding(.horizontal, 4).padding(.vertical, 1.5)
+                            .background(Capsule().fill(Color.purple.opacity(0.12)))
+                            .foregroundStyle(.purple)
+                    }
+                    Text(m.engineLabel).font(.system(size: 8, design: .monospaced))
+                        .padding(.horizontal, 4).padding(.vertical, 1.5)
+                        .background(Capsule().fill(m.engineColor.opacity(0.12)))
+                        .foregroundStyle(m.engineColor)
                     Text("·").foregroundStyle(.tertiary)
-                    Text(fileSize).font(.system(size: 8.5, design: .monospaced)).foregroundStyle(.secondary)
-                    Text("·").foregroundStyle(.tertiary)
-                    if let d = fileDate {
+                    Text(m.fileSize).font(.system(size: 8.5, design: .monospaced)).foregroundStyle(.secondary)
+                    if let d = m.modDate {
+                        Text("·").foregroundStyle(.tertiary)
                         Text(d, format: .dateTime.month(.abbreviated).day()).font(.system(size: 8.5)).foregroundStyle(.tertiary)
                     }
                 }
             }
             Spacer()
-            Circle().fill(isDefault ? .blue : .green).frame(width: 6, height: 6)
+            // Default indicator
+            if isDefault {
+                Image(systemName: "star.fill").font(.system(size: 9)).foregroundStyle(.yellow).help(i18n["models.current_default"])
+            }
             if !selectMode {
                 Menu {
-                    Button { vm.chatModel = name } label: { Label(i18n["ui.set_default"], systemImage: "checkmark.circle") }
+                    if m.engine == "gguf" {
+                        Button { vm.chatModel = m.modelKey } label: {
+                            Label(i18n["models.set_default_llama"], systemImage: "checkmark.circle")
+                        }
+                    } else {
+                        Button {
+                            vm.chatEngine = "mlx"
+                            vm.chatModel = m.modelKey
+                        } label: {
+                            Label(i18n["models.set_default_mlx"], systemImage: "applelogo")
+                        }
+                    }
                     Button {
-                        let f = ModelDownloadManager.modelsDir + "/" + name + ".gguf"
-                        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: f)])
-                    } label: { Label("在 Finder 中显示", systemImage: "folder") }
+                        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: m.dirPath)])
+                    } label: { Label(i18n["ui.open_folder"], systemImage: "folder") }
                     Divider()
                     Button(role: .destructive) {
-                        vm.downloadedModels.removeAll { $0 == name }
-                        try? FileManager.default.removeItem(atPath: ModelDownloadManager.modelsDir + "/" + name + ".gguf")
+                        deleteModel()
                     } label: { Label(i18n["ui.delete"], systemImage: "trash") }
                 } label: {
                     Image(systemName: "ellipsis").font(.system(size: 11)).foregroundStyle(.secondary)
-                }.buttonStyle(.plain).frame(width: 24)
+                }.buttonStyle(.plain).frame(width: 24).menuStyle(.borderlessButton)
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
         .background(RoundedRectangle(cr: 8).fill(
-    isSelected ? AnyShapeStyle(.blue.opacity(0.08)) : AnyShapeStyle(.ultraThinMaterial.opacity(0.35))))
+            isSelected ? AnyShapeStyle(.blue.opacity(0.08)) : AnyShapeStyle(.ultraThinMaterial.opacity(0.35))))
         .padding(.horizontal, 12)
-        .onDrag { NSItemProvider(object: (ModelDownloadManager.modelsDir + "/" + name + ".gguf") as NSString) }
-        .contextMenu {
-            Button { vm.chatModel = name } label: { Label(i18n["models.set_default"], systemImage: "checkmark.circle") }
-            Button {
-                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: ModelDownloadManager.modelsDir + "/" + name + ".gguf")])
-            } label: { Label("在 Finder 中显示", systemImage: "folder") }
-            Divider()
-            Button { NSWorkspace.shared.open(URL(fileURLWithPath: ModelDownloadManager.modelsDir)) } label: {
-                Label("打开 Models 文件夹", systemImage: "folder.badge.gearshape")
+        .contentShape(Rectangle())
+        .onDrag {
+            if m.engine == "gguf" {
+                NSItemProvider(object: m.dirPath as NSString)
+            } else {
+                NSItemProvider()  // MLX 目录不支持拖出
             }
-            Divider()
-            Button(role: .destructive) {
-                vm.downloadedModels.removeAll { $0 == name }
-                try? FileManager.default.removeItem(atPath: ModelDownloadManager.modelsDir + "/" + name + ".gguf")
-            } label: { Label(i18n["models.delete_files"], systemImage: "trash") }
+        }
+        .contextMenu { rowContextMenu() }
+    }
+    
+    @ViewBuilder func rowContextMenu() -> some View {
+        if m.engine == "gguf" {
+            Button { vm.chatModel = m.modelKey } label: {
+                Label(i18n["models.set_default_llama"], systemImage: "checkmark.circle")
+            }
+        } else {
+            Button { vm.chatEngine = "mlx"; vm.chatModel = m.modelKey } label: {
+                Label(i18n["models.set_default_mlx"], systemImage: "applelogo")
+            }
+        }
+        Button {
+            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: m.dirPath)])
+        } label: { Label(i18n["ui.open_folder"], systemImage: "folder") }
+        Divider()
+        Button {
+            NSWorkspace.shared.open(URL(fileURLWithPath: ModelDownloadManager.modelsDir))
+        } label: { Label(i18n["models.open_folder"], systemImage: "folder.badge.gearshape") }
+        Divider()
+        Button(role: .destructive) { deleteModel() } label: {
+            Label(i18n["models.delete_files"], systemImage: "trash")
         }
     }
+    
+    func deleteModel() {
+        if m.engine == "mlx" {
+            try? FileManager.default.removeItem(atPath: m.dirPath)
+            ModelDownloadManager.shared.mlxProgress.removeValue(forKey: m.modelKey)
+            ModelDownloadManager.shared.mlxStatusText.removeValue(forKey: m.modelKey)
+        } else {
+            vm.downloadedModels.removeAll { $0 == m.modelKey }
+            try? FileManager.default.removeItem(atPath: m.dirPath)
+        }
+        vm.showToast(I18NManager.shared["toast.model_deleted"].replacingOccurrences(of: "{name}", with: m.name))
+    }
+    
 }
 
 
@@ -2017,46 +2527,177 @@ struct LocalModelsView: View {
     }
 
     @EnvironmentObject var vm: PetViewModel
+    @ObservedObject var dm = ModelDownloadManager.shared
     @State private var sortMode = 0  // 0=name, 1=size, 2=date
     @State private var selectMode = false
     @State private var selected: Set<String> = []
+    @State private var engineFilter: String? = nil  // nil=all, "gguf", "mlx"
+    @State private var searchText: String = ""
+    @State private var detailModel: LocalModel? = nil
+
+    // ── Build unified model list ──
+    private var localModels: [LocalModel] {
+        var result: [LocalModel] = []
+        // GGUF models
+        let ggufDir = ModelDownloadManager.modelsDir
+        if let files = try? FileManager.default.contentsOfDirectory(atPath: ggufDir) {
+            for f in files where f.hasSuffix(".gguf") {
+                let base = (f as NSString).deletingPathExtension
+                let path = ggufDir + "/" + f
+                let attrs = try? FileManager.default.attributesOfItem(atPath: path)
+                let size = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
+                let date = attrs?[.modificationDate] as? Date
+                let meta = parseGGUFMetadata(base)
+                result.append(LocalModel(
+                    name: base, engine: "gguf", engineLabel: "GGUF", engineIcon: "shippingbox.fill",
+                    engineColor: .green, sizeBytes: size, modDate: date,
+                    dirPath: path, modelKey: base,
+                    paramCount: meta.paramCount, quantType: meta.quantType
+                ))
+            }
+        }
+        // MLX models
+        let mlxDir = ModelDownloadManager.mlxModelsDir
+        if let dirs = try? FileManager.default.contentsOfDirectory(atPath: mlxDir) {
+            for d in dirs {
+                let dirPath = mlxDir + "/" + d
+                var totalSize: Int64 = 0
+                if let sub = try? FileManager.default.contentsOfDirectory(atPath: dirPath) {
+                    for f in sub { let p = dirPath + "/" + f; totalSize += (try? FileManager.default.attributesOfItem(atPath: p))?[.size] as? Int64 ?? 0 }
+                }
+                let attrs = try? FileManager.default.attributesOfItem(atPath: dirPath)
+                let date = attrs?[.modificationDate] as? Date
+                result.append(LocalModel(
+                    name: beautifyMLXName(d), engine: "mlx", engineLabel: "MLX", engineIcon: "applelogo",
+                    engineColor: .orange, sizeBytes: totalSize, modDate: date,
+                    dirPath: dirPath, modelKey: d,
+                    paramCount: nil, quantType: nil
+                ))
+            }
+        }
+        // Filter by engine
+        if let filter = engineFilter {
+            result = result.filter { $0.engine == filter }
+        }
+        // Search filter
+        if !searchText.isEmpty {
+            let q = searchText.lowercased()
+            result = result.filter {
+                $0.name.lowercased().contains(q)
+                || ($0.paramCount ?? "").lowercased().contains(q)
+                || ($0.quantType ?? "").lowercased().contains(q)
+                || $0.engineLabel.lowercased().contains(q)
+            }
+        }
+        // Sort
+        switch sortMode {
+        case 1: result.sort { $0.sizeBytes > $1.sizeBytes }
+        case 2: result.sort { ($0.modDate ?? .distantPast) > ($1.modDate ?? .distantPast) }
+        default: result.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        }
+        return result
+    }
+
+    private var totalStorageBytes: Int64 {
+        localModels.reduce(0) { $0 + $1.sizeBytes }
+    }
+
+    private var ggufCount: Int { localModels.filter { $0.engine == "gguf" }.count }
+    private var mlxCount: Int { localModels.filter { $0.engine == "mlx" }.count }
 
     var body: some View {
-        let both = Set(vm.downloadedModels).union(vm.downloadManager.completedModels.map {
-            $0.modelName + "-" + $0.quantLabel
-        })
-        let raw = Array(both)
-        let sorted = sortMode == 0 ? raw.sorted() :
-                     sortMode == 1 ? raw.sorted(by: { (modelSize($0) ?? 0) > (modelSize($1) ?? 0) }) :
-                     raw.sorted(by: { (modelDate($0) ?? Date.distantPast) > (modelDate($1) ?? Date.distantPast) })
-
-        // Total storage
-        let totalBytes: Int64 = sorted.reduce(0) { $0 + Int64(modelSize($1) ?? 0) }
-
-        if sorted.isEmpty {
+        let models = localModels
+        if models.isEmpty {
             est("tray", i18n["models.no_local"], i18n["models.import_hint"])
         } else {
             VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    Text("已下载 (\(sorted.count))").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-                    Text("·").foregroundStyle(.tertiary)
-                    Text(formatStorage(totalBytes)).font(.system(size: 9.5, design: .monospaced)).foregroundStyle(.blue)
+                // ── Storage Dashboard ──
+                HStack(spacing: 10) {
+                    // Storage bar
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "internaldrive.fill").font(.system(size: 10)).foregroundStyle(.blue)
+                            Text(i18n["models.storage"]).font(.system(size: 9.5, weight: .semibold)).foregroundStyle(.secondary)
+                            Spacer()
+                            Text(fmtBytes(totalStorageBytes)).font(.system(size: 10, design: .monospaced)).foregroundStyle(.blue)
+                        }
+                        // Mini storage bar (GGUF vs MLX)
+                        let ggufBytes = localModels.filter { $0.engine == "gguf" }.reduce(0) { $0 + $1.sizeBytes }
+                        let mlxBytes = localModels.filter { $0.engine == "mlx" }.reduce(0) { $0 + $1.sizeBytes }
+                        let total = max(totalStorageBytes, 1)
+                        GeometryReader { geo in
+                            HStack(spacing: 0) {
+                                if ggufBytes > 0 {
+                                    Rectangle().fill(Color.green.opacity(0.7))
+                                        .frame(width: geo.size.width * CGFloat(ggufBytes) / CGFloat(total))
+                                }
+                                if mlxBytes > 0 {
+                                    Rectangle().fill(Color.orange.opacity(0.7))
+                                        .frame(width: geo.size.width * CGFloat(mlxBytes) / CGFloat(total))
+                                }
+                                Spacer()
+                            }
+                        }.frame(height: 6).clipShape(Capsule())
+                    }.frame(maxWidth: 200)
+
+                    Divider().frame(height: 28)
+
+                    // Engine stats
+                    HStack(spacing: 6) {
+                        Label("\(ggufCount) GGUF", systemImage: "shippingbox.fill")
+                            .font(.system(size: 9.5)).foregroundStyle(.green)
+                        Text("·").foregroundStyle(.tertiary)
+                        Label("\(mlxCount) MLX", systemImage: "applelogo")
+                            .font(.system(size: 9.5)).foregroundStyle(.orange)
+                        Text("·").foregroundStyle(.tertiary)
+                        Text(i18n["models.total_count"].replacingOccurrences(of: "{count}", with: String(models.count))).font(.system(size: 9.5)).foregroundStyle(.secondary)
+                    }
                     Spacer()
-                    // Sort picker
+
+                    // Search
+                    HStack(spacing: 4) {
+                        Image(systemName: "magnifyingglass").font(.system(size: 9)).foregroundStyle(.tertiary)
+                        TextField(i18n["models.search"], text: $searchText)
+                            .textFieldStyle(.plain)
+                            .font(.system(size: 9.5))
+                            .frame(width: 100)
+                    }.padding(.horizontal, 6).padding(.vertical, 3)
+                    .background(.ultraThinMaterial, in: Capsule())
+
+                    Spacer()
+
+                    // Engine filter
+                    HStack(spacing: 3) {
+                        ForEach([(nil, i18n["models.filter_all"]), ("gguf", "GGUF"), ("mlx", "MLX")], id: \.0) { f in
+                            Button {
+                                engineFilter = f.0
+                            } label: {
+                                Text(f.1).font(.system(size: 9, weight: .medium))
+                                    .foregroundStyle(engineFilter == f.0 ? .white : .secondary)
+                                    .padding(.horizontal, 8).padding(.vertical, 3)
+                                    .background(Capsule().fill(engineFilter == f.0 ? Color.blue : Color.clear))
+                            }.buttonStyle(.plain)
+                        }
+                    }
+
+                    // Sort
                     Picker("", selection: $sortMode) {
-                        Text(i18n["models.name"]).tag(0); Text("大小").tag(1); Text(i18n["models.date"]).tag(2)
-                    }.pickerStyle(.menu).frame(width: 55)
-                    .font(.system(size: 9)).foregroundStyle(.secondary)
+                        Text(i18n["models.name"]).tag(0); Text(i18n["models.size"]).tag(1); Text(i18n["models.date"]).tag(2)
+                    }.pickerStyle(.menu).frame(width: 55).font(.system(size: 9))
 
                     // Batch actions
                     if selectMode {
                         Button(i18n["ui.cancel"]) { selectMode = false; selected.removeAll() }
                             .font(.system(size: 9)).foregroundStyle(.orange)
                         if !selected.isEmpty {
-                            Button("删除 \(selected.count) 个", role: .destructive) {
+                            Button(I18NManager.shared["download.delete_selected_count"].replacingOccurrences(of: "{count}", with: String(selected.count)), role: .destructive) {
                                 for n in selected {
-                                    vm.downloadedModels.removeAll { $0 == n }
-                                    try? FileManager.default.removeItem(atPath: ModelDownloadManager.modelsDir + "/" + n + ".gguf")
+                                    if let m = models.first(where: { $0.id.uuidString == n }) {
+                                        try? FileManager.default.removeItem(atPath: m.dirPath)
+                                        if m.engine == "mlx" {
+                                            dm.mlxProgress.removeValue(forKey: m.modelKey)
+                                        }
+                                    }
                                 }
                                 selected.removeAll(); selectMode = false
                             }.font(.system(size: 9))
@@ -2066,20 +2707,22 @@ struct LocalModelsView: View {
                         Image(systemName: selectMode ? "checkmark.circle.fill" : "checklist")
                             .font(.system(size: 11)).foregroundStyle(selectMode ? .orange : .secondary)
                     }.buttonStyle(.plain).help(i18n["ui.batch_select"])
-                    
-                    Button {
-                        NSWorkspace.shared.open(URL(fileURLWithPath: ModelDownloadManager.modelsDir))
-                    } label: {
+
+                    Button { NSWorkspace.shared.open(URL(fileURLWithPath: ModelDownloadManager.modelsDir)) } label: {
                         Image(systemName: "folder").font(.system(size: 11)).foregroundStyle(.secondary).padding(.leading, 4)
-                    }.buttonStyle(.plain).help("打开 Models 文件夹")
-                    
-                    Button { 
+                    }.buttonStyle(.plain).help(i18n["models.open_folder"])
+
+                    Button { NSWorkspace.shared.open(URL(fileURLWithPath: ModelDownloadManager.mlxModelsDir)) } label: {
+                        Image(systemName: "folder.fill").font(.system(size: 11)).foregroundStyle(.secondary).padding(.leading, 2)
+                    }.buttonStyle(.plain).help(I18NManager.shared["models.mlx_folder"])
+
+                    Button {
                         vm.scanDownloadedModels()
-                        vm.showToast("🔄 已刷新")
+                        vm.showToast("🔄 " + I18NManager.shared["models.refreshed"])
                     } label: {
                         Image(systemName: "arrow.clockwise").font(.system(size: 10)).foregroundStyle(.secondary).padding(.leading, 2)
                     }.buttonStyle(.plain).help(i18n["ui.refresh"])
-                    
+
                     Button { importModel() } label: {
                         Image(systemName: "plus").font(.system(size: 11)).foregroundStyle(.purple).padding(.leading, 4)
                     }.buttonStyle(.plain)
@@ -2087,27 +2730,34 @@ struct LocalModelsView: View {
 
                 ScrollView {
                     LazyVStack(spacing: 4) {
-                        ForEach(sorted, id: \.self) { n in
-                            LocalModelRow(name: n, isDefault: vm.chatModel == n,
-                                          isSelected: selected.contains(n), selectMode: selectMode,
-                                          onToggle: { if selected.contains(n) { selected.remove(n) } else { selected.insert(n) } },
-                                          fileSize: modelSize(n).map { formatFileSize(Int64($0)) } ?? "—",
-                                          fileDate: modelDate(n))
+                        ForEach(models) { m in
+                            LocalModelRow(m: m, isDefault: isDefaultModel(m),
+                                isSelected: selected.contains(m.id.uuidString), selectMode: selectMode,
+                                onToggle: {
+                                    let id = m.id.uuidString
+                                    if selected.contains(id) { selected.remove(id) } else { selected.insert(id) }
+                                })
+                            .onTapGesture { detailModel = m }
                         }
                     }.padding(.vertical, 8)
                 }
-                    .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+                .popover(item: $detailModel) { m in
+                    ModelDetailPopover(m: m)
+                }
+                .onDrop(of: [.fileURL], isTargeted: nil) { providers in
                     for p in providers {
                         p.loadItem(forTypeIdentifier: "public.file-url", options: nil) { (item, _) in
-                            guard let data = item as? Data, let url = URL(dataRepresentation: data, relativeTo: nil),
+                            guard let data = item as? Data,
+                                  let url = URL(dataRepresentation: data, relativeTo: nil),
                                   url.pathExtension.lowercased() == "gguf" else { return }
                             DispatchQueue.main.async {
-                                let dest = URL(fileURLWithPath: ModelDownloadManager.modelsDir).appendingPathComponent(url.lastPathComponent)
+                                let dest = URL(fileURLWithPath: ModelDownloadManager.modelsDir)
+                                    .appendingPathComponent(url.lastPathComponent)
                                 try? FileManager.default.copyItem(at: url, to: dest)
                                 let base = url.deletingPathExtension().lastPathComponent
                                 if !vm.downloadedModels.contains(base) { vm.downloadedModels.append(base) }
                                 vm.scanDownloadedModels()
-                                vm.showToast("✅ 已导入 \(url.lastPathComponent)")
+                                vm.showToast(I18NManager.shared["toast.model_imported"].replacingOccurrences(of: "{name}", with: url.lastPathComponent))
                             }
                         }
                     }
@@ -2117,32 +2767,12 @@ struct LocalModelsView: View {
         }
     }
 
-    func modelSize(_ name: String) -> Int? {
-        let path = ModelDownloadManager.modelsDir + "/" + name + ".gguf"
-        guard let attrs = try? FileManager.default.attributesOfItem(atPath: path) else { return nil }
-        return (attrs[.size] as? NSNumber)?.intValue
+    private func isDefaultModel(_ m: LocalModel) -> Bool {
+        if m.engine == "mlx" {
+            return vm.chatEngine == "mlx" && vm.chatModel == m.modelKey
+        }
+        return vm.chatEngine == "gguf" && vm.chatModel == m.modelKey
     }
-
-    func modelDate(_ name: String) -> Date? {
-        let path = ModelDownloadManager.modelsDir + "/" + name + ".gguf"
-        guard let attrs = try? FileManager.default.attributesOfItem(atPath: path) else { return nil }
-        return attrs[.modificationDate] as? Date
-    }
-
-    func formatStorage(_ b: Int64) -> String {
-        if b < 1024 { return "\(b) B" }
-        if b < 1048576 { return String(format: "%.1f KB", Double(b)/1024) }
-        if b < 1073741824 { return String(format: "%.1f MB", Double(b)/1048576) }
-        return String(format: "%.2f GB", Double(b)/1073741824)
-    }
-
-    func formatFileSize(_ b: Int64) -> String {
-        if b < 1024 { return "\(b) B" }
-        if b < 1048576 { return String(format: "%.1f KB", Double(b)/1024) }
-        if b < 1073741824 { return String(format: "%.1f MB", Double(b)/1048576) }
-        return String(format: "%.2f GB", Double(b)/1073741824)
-    }
-
 
 
     func importModel() {
@@ -2160,9 +2790,7 @@ struct LocalModelsView: View {
                 let destURL = URL(fileURLWithPath: dest).appendingPathComponent(name)
                 try? FileManager.default.copyItem(at: url, to: destURL)
                 let base = (name as NSString).deletingPathExtension
-                if !vm.downloadedModels.contains(base) {
-                    vm.downloadedModels.append(base)
-                }
+                if !vm.downloadedModels.contains(base) { vm.downloadedModels.append(base) }
             }
             vm.scanDownloadedModels()
         }
@@ -2186,6 +2814,9 @@ struct LMStudioModelsView: View {
 
 struct HistoryView: View {
     @EnvironmentObject var i18n: I18NManager
+    @EnvironmentObject var vm: PetViewModel
+    @State private var renamingId: UUID? = nil
+    @State private var renameText: String = ""
     private var navItems: [NavItem] {
         [
             NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
@@ -2196,7 +2827,117 @@ struct HistoryView: View {
         ]
     }
 
-    var body: some View { est("clock.arrow.circlepath", i18n["chat.no_history"], i18n["chat.history_hint"]) } }
+    var body: some View {
+        let convos = vm.conversations
+        if convos.isEmpty {
+            est("clock.arrow.circlepath", i18n["chat.no_history"], i18n["chat.history_hint"])
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                // Header
+                HStack {
+                    Label(i18n["sidebar.history"], systemImage: "clock.arrow.circlepath")
+                        .font(.system(size: 13, weight: .semibold))
+                    Spacer()
+                    Text(String(format: i18n["chat.conversation_count"], convos.count)).font(.system(size: 10)).foregroundStyle(.secondary)
+                }.padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 8)
+
+                Divider().overlay(.primary.opacity(0.06)).padding(.horizontal, 12)
+
+                ScrollView {
+                    LazyVStack(spacing: 6) {
+                        ForEach(convos) { c in
+                            VStack(alignment: .leading, spacing: 4) {
+                                if renamingId == c.id {
+                                    HStack {
+                                        TextField(i18n["chat.rename_placeholder"], text: $renameText)
+                                            .textFieldStyle(.roundedBorder)
+                                            .font(.system(size: 12))
+                                            .onSubmit {
+                                                renameConversation(c)
+                                                renamingId = nil
+                                            }
+                                        Button(i18n["ui.save"]) { renameConversation(c); renamingId = nil }
+                                            .font(.system(size: 11)).foregroundStyle(.blue)
+                                    }
+                                } else {
+                                    Text(c.title).font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                                        .lineLimit(1)
+                                }
+                                // Preview
+                                if let last = c.messages.last {
+                                    Text(last.text.prefix(80).replacingOccurrences(of: "\n", with: " "))
+                                        .font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(2)
+                                }
+                                HStack(spacing: 6) {
+                                    Text(c.date, format: .dateTime.year().month(.abbreviated).day().hour().minute())
+                                        .font(.system(size: 9)).foregroundStyle(.tertiary)
+                                    Text("·").foregroundStyle(.tertiary)
+                                    Text(String(format: i18n["chat.message_count"], c.messages.count)).font(.system(size: 9)).foregroundStyle(.tertiary)
+                                    Spacer()
+                                    // Load button
+                                    Button {
+                                        vm.saveCurrentConversation()
+                                        vm.loadConversation(c)
+                                        vm.selectedTab = .chat
+                                    } label: {
+                                        Text(i18n["chat.load"]).font(.system(size: 10)).foregroundStyle(.blue)
+                                            .padding(.horizontal, 8).padding(.vertical, 3)
+                                            .background(Capsule().fill(Color.blue.opacity(0.1)))
+                                    }.buttonStyle(.plain)
+                                    // Menu
+                                    Menu {
+                                        Button { renameText = c.title; renamingId = c.id } label: {
+                                            Label(i18n["chat.rename"], systemImage: "pencil")
+                                        }
+                                        Button {
+                                            exportToMarkdown(c)
+                                        } label: {
+                                            Label(i18n["export.md"], systemImage: "arrow.down.doc")
+                                        }
+                                        Divider()
+                                        Button(role: .destructive) {
+                                            vm.deleteConversation(c)
+                                        } label: {
+                                            Label(i18n["ui.delete"], systemImage: "trash")
+                                        }
+                                    } label: {
+                                        Image(systemName: "ellipsis").font(.system(size: 10)).foregroundStyle(.secondary)
+                                    }.buttonStyle(.plain).frame(width: 20)
+                                }
+                            }
+                            .padding(.horizontal, 14).padding(.vertical, 10)
+                            .background(RoundedRectangle(cr: 8).fill(.ultraThinMaterial.opacity(0.35)))
+                            .padding(.horizontal, 14)
+                        }
+                    }.padding(.vertical, 8)
+                }
+            }
+        }
+    }
+
+    func renameConversation(_ c: PetViewModel.Conversation) {
+        let trimmed = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        if let idx = vm.conversations.firstIndex(where: { $0.id == c.id }) {
+            vm.conversations[idx].title = trimmed
+            vm.persistConversations()
+        }
+    }
+
+    func exportToMarkdown(_ c: PetViewModel.Conversation) {
+        var md = "# \(c.title)\n\n> \(c.date.formatted())\n\n"
+        for m in c.messages {
+            let role = m.isUser ? i18n["export.user_label"] : i18n["export.ai_label"]
+            md += "### \(role)\n\n\(m.text)\n\n---\n\n"
+        }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(c.title).md"
+        panel.allowedContentTypes = [.plainText]
+        if panel.runModal() == .OK, let url = panel.url {
+            try? md.write(to: url, atomically: true, encoding: .utf8)
+        }
+    }
+}
 
 func est(_ icon: String, _ t: String, _ s: String) -> some View {
     VStack(spacing: 10) {

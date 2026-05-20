@@ -490,14 +490,14 @@
     "es-ES": "Cancelar"
   },
   "chat.title": {
-    "zh-CN": "AI 对话",
-    "zh-TW": "AI 對話",
-    "ja-JP": "AI チャット",
-    "en-US": "AI Chat",
-    "ko-KR": "AI 채팅",
-    "de-DE": "KI-Chat",
-    "fr-FR": "Chat IA",
-    "es-ES": "Chat IA"
+    "zh-CN": "智能对话",
+    "zh-TW": "智能對話",
+    "ja-JP": "スマートチャット",
+    "en-US": "Smart Chat",
+    "ko-KR": "스마트 채팅",
+    "de-DE": "Smart-Chat",
+    "fr-FR": "Chat intelligent",
+    "es-ES": "Chat inteligente"
   },
   "chat.placeholder": {
     "zh-CN": "发送消息给蕾姆…",
@@ -520,12 +520,12 @@
     "es-ES": "Enviar"
   },
   "chat.temperature": {
-    "zh-CN": "Temperature",
-    "zh-TW": "Temperature",
-    "ja-JP": "Temperature",
+    "zh-CN": "温度",
+    "zh-TW": "溫度",
+    "ja-JP": "温度",
     "en-US": "Temperature",
-    "ko-KR": "Temperature",
-    "de-DE": "Temperature",
+    "ko-KR": "온도",
+    "de-DE": "Temperatur",
     "fr-FR": "Température",
     "es-ES": "Temperatura"
   },
@@ -670,14 +670,14 @@
     "es-ES": "Colapsar"
   },
   "sidebar.chat": {
-    "zh-CN": "AI 对话",
-    "zh-TW": "AI 對話",
-    "ja-JP": "AI チャット",
-    "en-US": "AI Chat",
-    "ko-KR": "AI 채팅",
-    "de-DE": "KI-Chat",
-    "fr-FR": "Chat IA",
-    "es-ES": "Chat IA"
+    "zh-CN": "智能对话",
+    "zh-TW": "智能對話",
+    "ja-JP": "スマートチャット",
+    "en-US": "Smart Chat",
+    "ko-KR": "스마트 채팅",
+    "de-DE": "Smart-Chat",
+    "fr-FR": "Chat intelligent",
+    "es-ES": "Chat inteligente"
   },
   "sidebar.pets": {
     "zh-CN": "角色召唤",
@@ -1109,6 +1109,16 @@
     "fr-FR": "Modèle actuel",
     "es-ES": "Modelo actual"
   },
+  "settings.model_name": {
+    "zh-CN": "模型名",
+    "zh-TW": "模型名",
+    "ja-JP": "モデル名",
+    "en-US": "Model Name",
+    "ko-KR": "모델명",
+    "de-DE": "Modellname",
+    "fr-FR": "Nom du modèle",
+    "es-ES": "Nombre del modelo"
+  },
   "settings.cache": {
     "zh-CN": "缓存管理",
     "zh-TW": "緩存管理",
@@ -1180,14 +1190,14 @@
     "es-ES": "Color de acento"
   },
   "settings.glass": {
-    "zh-CN": "Glass Morphism",
-    "zh-TW": "Glass Morphism",
-    "ja-JP": "Glass Morphism",
+    "zh-CN": "玻璃特效",
+    "zh-TW": "玻璃特效",
+    "ja-JP": "ガラス効果",
     "en-US": "Glass Morphism",
-    "ko-KR": "Glass Morphism",
-    "de-DE": "Glass Morphism",
-    "fr-FR": "Glass Morphism",
-    "es-ES": "Glass Morphism"
+    "ko-KR": "글래스 효과",
+    "de-DE": "Glaseffekt",
+    "fr-FR": "Effet verre",
+    "es-ES": "Efecto vidrio"
   },
   "settings.glass_blur": {
     "zh-CN": "玻璃模糊度",
@@ -1448,6 +1458,36 @@
     "de-DE": "Keine Modelle verfügbar",
     "fr-FR": "Aucun modèle disponible",
     "es-ES": "Sin modelos disponibles"
+  },
+  "chat.upload_file": {
+    "zh-CN": "上传文件",
+    "zh-TW": "上傳檔案",
+    "ja-JP": "ファイルアップロード",
+    "en-US": "Upload File",
+    "ko-KR": "파일 업로드",
+    "de-DE": "Datei hochladen",
+    "fr-FR": "Téléverser un fichier",
+    "es-ES": "Subir archivo"
+  },
+  "chat.reasoning": {
+    "zh-CN": "深度推理",
+    "zh-TW": "深度推理",
+    "ja-JP": "深層推論",
+    "en-US": "Deep Reasoning",
+    "ko-KR": "심층 추론",
+    "de-DE": "Tiefes Reasoning",
+    "fr-FR": "Raisonnement profond",
+    "es-ES": "Razonamiento profundo"
+  },
+  "chat.file_attached": {
+    "zh-CN": "已附加文件",
+    "zh-TW": "已附加檔案",
+    "ja-JP": "ファイル添付済み",
+    "en-US": "File Attached",
+    "ko-KR": "파일 첨부됨",
+    "de-DE": "Datei angehängt",
+    "fr-FR": "Fichier joint",
+    "es-ES": "Archivo adjunto"
   },
   "chat.waiting_load": {
     "zh-CN": "等待加载",
@@ -1765,9 +1805,9 @@
     "ja-JP": "ミカサ",
     "en-US": "Mikasa",
     "ko-KR": "미카사",
-    "de-DE": "Mikasa",
-    "fr-FR": "Mikasa",
-    "es-ES": "Mikasa"
+    "de-DE": "Mikasa Ackerman",
+    "fr-FR": "Mikasa Ackerman",
+    "es-ES": "Mikasa Ackerman"
   },
   "char.初音未来": {
     "zh-CN": "初音未来",
@@ -1795,9 +1835,9 @@
     "ja-JP": "九喇嘛",
     "en-US": "Kurama",
     "ko-KR": "쿠라마",
-    "de-DE": "Kurama",
-    "fr-FR": "Kurama",
-    "es-ES": "Kurama"
+    "de-DE": "Kurama (Kyūbi)",
+    "fr-FR": "Kurama (Kyūbi)",
+    "es-ES": "Kurama (Kyūbi)"
   },
   "char.云母Kiara": {
     "zh-CN": "云母Kiara",
@@ -1825,9 +1865,9 @@
     "ja-JP": "キルア",
     "en-US": "Killua",
     "ko-KR": "킬루아",
-    "de-DE": "Killua",
-    "fr-FR": "Killua",
-    "es-ES": "Killua"
+    "de-DE": "Killua Zoldyck",
+    "fr-FR": "Killua Zoldyck",
+    "es-ES": "Killua Zoldyck"
   },
   "char.日向宁次": {
     "zh-CN": "日向宁次",
@@ -1835,9 +1875,9 @@
     "ja-JP": "日向ネジ",
     "en-US": "Neji Hyuga",
     "ko-KR": "히나타 네지",
-    "de-DE": "Neji Hyuga",
-    "fr-FR": "Neji Hyuga",
-    "es-ES": "Neji Hyuga"
+    "de-DE": "Neji Hyūga",
+    "fr-FR": "Neji Hyûga",
+    "es-ES": "Neji Hyūga"
   },
   "char.日向雏田": {
     "zh-CN": "日向雏田",
@@ -1845,9 +1885,9 @@
     "ja-JP": "日向ヒナタ",
     "en-US": "Hinata Hyuga",
     "ko-KR": "히나타 히나타",
-    "de-DE": "Hinata Hyuga",
-    "fr-FR": "Hinata Hyuga",
-    "es-ES": "Hinata Hyuga"
+    "de-DE": "Hinata Hyūga",
+    "fr-FR": "Hinata Hyûga",
+    "es-ES": "Hinata Hyūga"
   },
   "char.漩涡鸣人": {
     "zh-CN": "漩涡鸣人",
@@ -1908,5 +1948,1085 @@
     "de-DE": "Vegeta",
     "fr-FR": "Vegeta",
     "es-ES": "Vegeta"
+  },
+  "settings.proxy": {
+    "zh-CN": "下载代理",
+    "zh-TW": "下載代理",
+    "ja-JP": "ダウンロードプロキシ",
+    "en-US": "Download Proxy",
+    "ko-KR": "다운로드 프록시",
+    "de-DE": "Download-Proxy",
+    "fr-FR": "Proxy de téléchargement",
+    "es-ES": "Proxy de descarga"
+  },
+  "settings.proxy_address": {
+    "zh-CN": "代理地址",
+    "zh-TW": "代理地址",
+    "ja-JP": "プロキシアドレス",
+    "en-US": "Proxy Address",
+    "ko-KR": "프록시 주소",
+    "de-DE": "Proxy-Adresse",
+    "fr-FR": "Adresse proxy",
+    "es-ES": "Dirección proxy"
+  },
+  "settings.proxy_status": {
+    "zh-CN": "代理状态",
+    "zh-TW": "代理狀態",
+    "ja-JP": "プロキシステータス",
+    "en-US": "Proxy Status",
+    "ko-KR": "프록시 상태",
+    "de-DE": "Proxy-Status",
+    "fr-FR": "Statut proxy",
+    "es-ES": "Estado del proxy"
+  },
+  "settings.proxy_off": {
+    "zh-CN": "未配置（直连）",
+    "zh-TW": "未配置（直連）",
+    "ja-JP": "未設定（直接接続）",
+    "en-US": "Not configured (direct)",
+    "ko-KR": "미설정 (직접 연결)",
+    "de-DE": "Nicht konfiguriert (direkt)",
+    "fr-FR": "Non configuré (direct)",
+    "es-ES": "No configurado (directo)"
+  },
+  "settings.proxy_on": {
+    "zh-CN": "已启用",
+    "zh-TW": "已啟用",
+    "ja-JP": "有効",
+    "en-US": "Enabled",
+    "ko-KR": "활성화",
+    "de-DE": "Aktiviert",
+    "fr-FR": "Activé",
+    "es-ES": "Activado"
+  },
+  "settings.proxy_hint": {
+    "zh-CN": "支持 http/https/socks5 代理，用于下载模型文件",
+    "zh-TW": "支援 http/https/socks5 代理，用於下載模型檔案",
+    "ja-JP": "http/https/socks5プロキシ対応、モデルファイルのダウンロードに使用",
+    "en-US": "Supports http/https/socks5 proxies for model downloads",
+    "ko-KR": "http/https/socks5 프록시 지원, 모델 다운로드에 사용",
+    "de-DE": "Unterstützt http/https/socks5-Proxys für Modelldownloads",
+    "fr-FR": "Supporte les proxies http/https/socks5 pour les téléchargements de modèles",
+    "es-ES": "Soporta proxies http/https/socks5 para descargas de modelos"
+  },
+  "settings.proxy_clear": {
+    "zh-CN": "清除代理",
+    "zh-TW": "清除代理",
+    "ja-JP": "プロキシをクリア",
+    "en-US": "Clear Proxy",
+    "ko-KR": "프록시 초기화",
+    "de-DE": "Proxy löschen",
+    "fr-FR": "Effacer le proxy",
+    "es-ES": "Borrar proxy"
+  },
+  "chat.top_k": {
+    "zh-CN": "Top K",
+    "zh-TW": "Top K",
+    "ja-JP": "Top K",
+    "en-US": "Top K",
+    "ko-KR": "Top K",
+    "de-DE": "Top K",
+    "fr-FR": "Top K",
+    "es-ES": "Top K"
+  },
+  "chat.top_p": {
+    "zh-CN": "Top P",
+    "zh-TW": "Top P",
+    "ja-JP": "Top P",
+    "en-US": "Top P",
+    "ko-KR": "Top P",
+    "de-DE": "Top P",
+    "fr-FR": "Top P",
+    "es-ES": "Top P"
+  },
+  "chat.repeat_penalty": {
+    "zh-CN": "重复惩罚",
+    "zh-TW": "重複懲罰",
+    "ja-JP": "繰り返しペナルティ",
+    "en-US": "Repeat Penalty",
+    "ko-KR": "반복 페널티",
+    "de-DE": "Wiederholungsstrafe",
+    "fr-FR": "Pénalité de répétition",
+    "es-ES": "Penalización por repetición"
+  },
+  "chat.random_seed": {
+    "zh-CN": "随机种子",
+    "zh-TW": "隨機種子",
+    "ja-JP": "ランダムシード",
+    "en-US": "Random Seed",
+    "ko-KR": "랜덤 시드",
+    "de-DE": "Zufalls-Seed",
+    "fr-FR": "Graine aléatoire",
+    "es-ES": "Semilla aleatoria"
+  },
+  "chat.random_seed_hint": {
+    "zh-CN": "-1 随机",
+    "zh-TW": "-1 隨機",
+    "ja-JP": "-1 ランダム",
+    "en-US": "-1 Random",
+    "ko-KR": "-1 랜덤",
+    "de-DE": "-1 Zufall",
+    "fr-FR": "-1 Aléatoire",
+    "es-ES": "-1 Aleatorio"
+  },
+  "chat.max_tokens": {
+    "zh-CN": "最大 Tokens",
+    "zh-TW": "最大 Tokens",
+    "ja-JP": "最大トークン",
+    "en-US": "Max Tokens",
+    "ko-KR": "최대 토큰",
+    "de-DE": "Max. Tokens",
+    "fr-FR": "Tokens max",
+    "es-ES": "Tokens máx."
+  },
+  "settings.presets": {
+    "zh-CN": "角色预设",
+    "zh-TW": "角色預設",
+    "ja-JP": "キャラクタープリセット",
+    "en-US": "Role Presets",
+    "ko-KR": "캐릭터 프리셋",
+    "de-DE": "Rollen-Voreinstellungen",
+    "fr-FR": "Préréglages de rôle",
+    "es-ES": "Preajustes de rol"
+  },
+  "settings.preset_current": {
+    "zh-CN": "当前预设",
+    "zh-TW": "當前預設",
+    "ja-JP": "現在のプリセット",
+    "en-US": "Current Preset",
+    "ko-KR": "현재 프리셋",
+    "de-DE": "Aktuelle Voreinstellung",
+    "fr-FR": "Préréglage actuel",
+    "es-ES": "Preajuste actual"
+  },
+  "chat.tuning": {
+    "zh-CN": "调参",
+    "zh-TW": "調參",
+    "ja-JP": "パラメータ調整",
+    "en-US": "Tuning",
+    "ko-KR": "튜닝",
+    "de-DE": "Feinabstimmung",
+    "fr-FR": "Réglage",
+    "es-ES": "Ajuste"
+  },
+  "settings.version": {
+    "zh-CN": "版本",
+    "zh-TW": "版本",
+    "ja-JP": "バージョン",
+    "en-US": "Version",
+    "ko-KR": "버전",
+    "de-DE": "Version",
+    "fr-FR": "Version",
+    "es-ES": "Versión"
+  },
+  "settings.build_platform": {
+    "zh-CN": "构建平台",
+    "zh-TW": "構建平台",
+    "ja-JP": "ビルドプラットフォーム",
+    "en-US": "Build Platform",
+    "ko-KR": "빌드 플랫폼",
+    "de-DE": "Build-Plattform",
+    "fr-FR": "Plateforme",
+    "es-ES": "Plataforma"
+  },
+  "settings.build_date": {
+    "zh-CN": "构建日期",
+    "zh-TW": "構建日期",
+    "ja-JP": "ビルド日",
+    "en-US": "Build Date",
+    "ko-KR": "빌드 날짜",
+    "de-DE": "Build-Datum",
+    "fr-FR": "Date de build",
+    "es-ES": "Fecha de build"
+  },
+  "status.queued": {
+    "zh-CN": "等待中",
+    "zh-TW": "等待中",
+    "ja-JP": "待機中",
+    "en-US": "Queued",
+    "ko-KR": "대기 중",
+    "de-DE": "In Warteschlange",
+    "fr-FR": "En attente",
+    "es-ES": "En cola"
+  },
+  "status.downloaded": {
+    "zh-CN": "已完成",
+    "zh-TW": "已完成",
+    "ja-JP": "完了",
+    "en-US": "Completed",
+    "ko-KR": "완료됨",
+    "de-DE": "Abgeschlossen",
+    "fr-FR": "Terminé",
+    "es-ES": "Completado"
+  },
+  "status.download_failed": {
+    "zh-CN": "失败",
+    "zh-TW": "失敗",
+    "ja-JP": "失敗",
+    "en-US": "Failed",
+    "ko-KR": "실패",
+    "de-DE": "Fehlgeschlagen",
+    "fr-FR": "Échec",
+    "es-ES": "Fallido"
+  },
+  "status.download_cancelled": {
+    "zh-CN": "已取消",
+    "zh-TW": "已取消",
+    "ja-JP": "キャンセル済",
+    "en-US": "Cancelled",
+    "ko-KR": "취소됨",
+    "de-DE": "Abgebrochen",
+    "fr-FR": "Annulé",
+    "es-ES": "Cancelado"
+  },
+  "status.detecting": {
+    "zh-CN": "检测中...",
+    "zh-TW": "檢測中...",
+    "ja-JP": "検出中...",
+    "en-US": "Detecting...",
+    "ko-KR": "감지 중...",
+    "de-DE": "Erkennung...",
+    "fr-FR": "Détection...",
+    "es-ES": "Detectando..."
+  },
+  "status.mlx_ready": {
+    "zh-CN": "MLX 已就绪",
+    "zh-TW": "MLX 已就緒",
+    "ja-JP": "MLX 準備完了",
+    "en-US": "MLX Ready",
+    "ko-KR": "MLX 준비 완료",
+    "de-DE": "MLX bereit",
+    "fr-FR": "MLX prêt",
+    "es-ES": "MLX listo"
+  },
+  "status.mlx_error": {
+    "zh-CN": "MLX 模块异常",
+    "zh-TW": "MLX 模組異常",
+    "ja-JP": "MLX モジュール異常",
+    "en-US": "MLX Module Error",
+    "ko-KR": "MLX 모듈 오류",
+    "de-DE": "MLX Modulfehler",
+    "fr-FR": "Erreur module MLX",
+    "es-ES": "Error módulo MLX"
+  },
+  "status.py_missing": {
+    "zh-CN": "Python 引擎缺失",
+    "zh-TW": "Python 引擎缺失",
+    "ja-JP": "Python エンジン不在",
+    "en-US": "Python Engine Missing",
+    "ko-KR": "Python 엔진 없음",
+    "de-DE": "Python-Engine fehlt",
+    "fr-FR": "Moteur Python absent",
+    "es-ES": "Falta motor Python"
+  },
+  "download.all_mirrors_down": {
+    "zh-CN": "所有镜像均不可用",
+    "zh-TW": "所有鏡像均不可用",
+    "ja-JP": "すべてのミラーが利用不可",
+    "en-US": "All mirrors unavailable",
+    "ko-KR": "모든 미러 사용 불가",
+    "de-DE": "Alle Spiegel nicht verfügbar",
+    "fr-FR": "Tous les miroirs indisponibles",
+    "es-ES": "Todos los espejos no disponibles"
+  },
+  "download.all_mirrors_failed": {
+    "zh-CN": "所有镜像均失败",
+    "zh-TW": "所有鏡像均失敗",
+    "ja-JP": "全ミラー失敗",
+    "en-US": "All mirrors failed",
+    "ko-KR": "모든 미러 실패",
+    "de-DE": "Alle Spiegel fehlgeschlagen",
+    "fr-FR": "Tous les miroirs ont échoué",
+    "es-ES": "Todos los mirrors fallaron"
+  },
+  "download.fetching_list": {
+    "zh-CN": "获取文件列表...",
+    "zh-TW": "取得檔案清單...",
+    "ja-JP": "ファイル一覧取得中...",
+    "en-US": "Fetching file list...",
+    "ko-KR": "파일 목록 가져오는 중...",
+    "de-DE": "Dateiliste wird abgerufen...",
+    "fr-FR": "Récupération de la liste...",
+    "es-ES": "Obteniendo lista de archivos..."
+  },
+  "download.n_files": {
+    "zh-CN": "下载 {count} 个文件...",
+    "zh-TW": "下載 {count} 個檔案...",
+    "ja-JP": "{count} ファイルをダウンロード中...",
+    "en-US": "Downloading {count} files...",
+    "ko-KR": "{count}개 파일 다운로드 중...",
+    "de-DE": "Lade {count} Dateien herunter...",
+    "fr-FR": "Téléchargement de {count} fichiers...",
+    "es-ES": "Descargando {count} archivos..."
+  },
+  "download.create_dir_failed": {
+    "zh-CN": "创建目录失败",
+    "zh-TW": "建立目錄失敗",
+    "ja-JP": "ディレクトリ作成失敗",
+    "en-US": "Failed to create directory",
+    "ko-KR": "디렉토리 생성 실패",
+    "de-DE": "Verzeichnis konnte nicht erstellt werden",
+    "fr-FR": "Échec de création du dossier",
+    "es-ES": "Error al crear directorio"
+  },
+  "export.markdown": {
+    "zh-CN": "导出 Markdown",
+    "zh-TW": "匯出 Markdown",
+    "ja-JP": "Markdown エクスポート",
+    "en-US": "Export Markdown",
+    "ko-KR": "Markdown 내보내기",
+    "de-DE": "Markdown exportieren",
+    "fr-FR": "Exporter Markdown",
+    "es-ES": "Exportar Markdown"
+  },
+  "export.md": {
+    "zh-CN": "导出 .md",
+    "zh-TW": "匯出 .md",
+    "ja-JP": ".md エクスポート",
+    "en-US": "Export .md",
+    "ko-KR": ".md 내보내기",
+    "de-DE": ".md exportieren",
+    "fr-FR": "Exporter .md",
+    "es-ES": "Exportar .md"
+  },
+  "export.user_label": {
+    "zh-CN": "用户",
+    "zh-TW": "用戶",
+    "ja-JP": "ユーザー",
+    "en-US": "User",
+    "ko-KR": "사용자",
+    "de-DE": "Benutzer",
+    "fr-FR": "Utilisateur",
+    "es-ES": "Usuario"
+  },
+  "export.ai_label": {
+    "zh-CN": "助手",
+    "zh-TW": "助手",
+    "ja-JP": "アシスタント",
+    "en-US": "Assistant",
+    "ko-KR": "어시스턴트",
+    "de-DE": "Assistent",
+    "fr-FR": "Assistant",
+    "es-ES": "Asistente"
+  },
+  "chat.binary_file": {
+    "zh-CN": "二进制文件",
+    "zh-TW": "二進位檔案",
+    "ja-JP": "バイナリファイル",
+    "en-US": "Binary file",
+    "ko-KR": "바이너리 파일",
+    "de-DE": "Binärdatei",
+    "fr-FR": "Fichier binaire",
+    "es-ES": "Archivo binario"
+  },
+  "chat.conversation_name": {
+    "zh-CN": "会话名称",
+    "zh-TW": "會話名稱",
+    "ja-JP": "会話名",
+    "en-US": "Conversation Name",
+    "ko-KR": "대화 이름",
+    "de-DE": "Konversationsname",
+    "fr-FR": "Nom de la conversation",
+    "es-ES": "Nombre de conversación"
+  },
+  "download.queue": {
+    "zh-CN": "队列",
+    "zh-TW": "隊列",
+    "ja-JP": "キュー",
+    "en-US": "Queue",
+    "ko-KR": "큐",
+    "de-DE": "Warteschlange",
+    "fr-FR": "File d'attente",
+    "es-ES": "Cola"
+  },
+  "download.in_progress_count": {
+    "zh-CN": "{count} 个进行中",
+    "zh-TW": "{count} 個進行中",
+    "ja-JP": "{count} 件実行中",
+    "en-US": "{count} in progress",
+    "ko-KR": "{count}개 진행 중",
+    "de-DE": "{count} in Bearbeitung",
+    "fr-FR": "{count} en cours",
+    "es-ES": "{count} en progreso"
+  },
+  "download.delete_selected_count": {
+    "zh-CN": "删除 {count} 个",
+    "zh-TW": "刪除 {count} 個",
+    "ja-JP": "{count} 件削除",
+    "en-US": "Delete {count}",
+    "ko-KR": "{count}개 삭제",
+    "de-DE": "{count} löschen",
+    "fr-FR": "Supprimer {count}",
+    "es-ES": "Eliminar {count}"
+  },
+  "download.pct": {
+    "zh-CN": "下载 {pct}%",
+    "zh-TW": "下載 {pct}%",
+    "ja-JP": "ダウンロード {pct}%",
+    "en-US": "Downloading {pct}%",
+    "ko-KR": "다운로드 {pct}%",
+    "de-DE": "Download {pct}%",
+    "fr-FR": "Téléchargement {pct}%",
+    "es-ES": "Descargando {pct}%"
+  },
+  "download.file_empty": {
+    "zh-CN": "下载文件为空",
+    "zh-TW": "下載檔案為空",
+    "ja-JP": "ダウンロードファイルが空です",
+    "en-US": "Download file empty",
+    "ko-KR": "다운로드 파일이 비어 있음",
+    "de-DE": "Download-Datei leer",
+    "fr-FR": "Fichier téléchargé vide",
+    "es-ES": "Archivo descargado vacío"
+  },
+  "download.file_move_failed": {
+    "zh-CN": "文件移动失败: {error}",
+    "zh-TW": "檔案移動失敗: {error}",
+    "ja-JP": "ファイル移動失敗: {error}",
+    "en-US": "File move failed: {error}",
+    "ko-KR": "파일 이동 실패: {error}",
+    "de-DE": "Dateiverschiebung fehlgeschlagen: {error}",
+    "fr-FR": "Échec du déplacement du fichier: {error}",
+    "es-ES": "Error al mover archivo: {error}"
+  },
+  "download.snapshot_failed": {
+    "zh-CN": "snapshot_download 失败",
+    "zh-TW": "snapshot_download 失敗",
+    "ja-JP": "snapshot_download 失敗",
+    "en-US": "snapshot_download failed",
+    "ko-KR": "snapshot_download 실패",
+    "de-DE": "snapshot_download fehlgeschlagen",
+    "fr-FR": "Échec de snapshot_download",
+    "es-ES": "snapshot_download falló"
+  },
+  "download.python_failed": {
+    "zh-CN": "snapshot_download 失败",
+    "zh-TW": "snapshot_download 失敗",
+    "ja-JP": "snapshot_download 失敗",
+    "en-US": "snapshot_download failed",
+    "ko-KR": "snapshot_download 실패",
+    "de-DE": "snapshot_download fehlgeschlagen",
+    "fr-FR": "Échec de snapshot_download",
+    "es-ES": "Falló snapshot_download"
+  },
+  "download.python_launch": {
+    "zh-CN": "Python 启动失败",
+    "zh-TW": "Python 啟動失敗",
+    "ja-JP": "Python 起動失敗",
+    "en-US": "Python launch failed",
+    "ko-KR": "Python 실행 실패",
+    "de-DE": "Python-Start fehlgeschlagen",
+    "fr-FR": "Échec du lancement Python",
+    "es-ES": "Error al iniciar Python"
+  },
+  "download.file_move": {
+    "zh-CN": "文件移动失败",
+    "zh-TW": "檔案移動失敗",
+    "ja-JP": "ファイル移動失敗",
+    "en-US": "File move failed",
+    "ko-KR": "파일 이동 실패",
+    "de-DE": "Dateiverschiebung fehlgeschlagen",
+    "fr-FR": "Échec du déplacement",
+    "es-ES": "Error al mover archivo"
+  },
+  "download.via_label": {
+    "zh-CN": "下载 {label} ({kind})",
+    "zh-TW": "下載 {label} ({kind})",
+    "ja-JP": "{label} ({kind}) をダウンロード",
+    "en-US": "Download {label} ({kind})",
+    "ko-KR": "{label} ({kind}) 다운로드",
+    "de-DE": "Lade {label} ({kind})",
+    "fr-FR": "Télécharger {label} ({kind})",
+    "es-ES": "Descargar {label} ({kind})"
+  },
+  "models.mlx_folder": {
+    "zh-CN": "打开 MLX Models 文件夹",
+    "zh-TW": "打開 MLX Models 資料夾",
+    "ja-JP": "MLX Models フォルダを開く",
+    "en-US": "Open MLX Models Folder",
+    "ko-KR": "MLX Models 폴더 열기",
+    "de-DE": "MLX Models-Ordner öffnen",
+    "fr-FR": "Ouvrir le dossier MLX Models",
+    "es-ES": "Abrir carpeta MLX Models"
+  },
+  "models.gguf_folder": {
+    "zh-CN": "打开 GGUF Models 文件夹",
+    "zh-TW": "打開 GGUF Models 資料夾",
+    "ja-JP": "GGUF Models フォルダを開く",
+    "en-US": "Open GGUF Models Folder",
+    "ko-KR": "GGUF Models 폴더 열기",
+    "de-DE": "GGUF Models-Ordner öffnen",
+    "fr-FR": "Ouvrir le dossier GGUF Models",
+    "es-ES": "Abrir carpeta GGUF Models"
+  },
+  "chat.streaming": {
+    "zh-CN": "正在回复...",
+    "zh-TW": "正在回覆...",
+    "ja-JP": "返信中...",
+    "en-US": "Replying...",
+    "ko-KR": "응답 중...",
+    "de-DE": "Antwortet...",
+    "fr-FR": "Réponse...",
+    "es-ES": "Respondiendo..."
+  },
+  "chat.reasoning_prompt": {
+    "zh-CN": "\n\n【推理模式】请先展示你的推理过程（用🤔标记），然后再给出最终答案（用✅标记）。推理应该清晰、有条理，包含关键的分析步骤。",
+    "zh-TW": "\n\n【推理模式】請先展示你的推理過程（用🤔標記），然後再給出最終答案（用✅標記）。推理應該清晰、有條理，包含關鍵的分析步驟。",
+    "ja-JP": "\n\n【推論モード】まず推論プロセスを示してください（🤔でマーク）、その後最終回答を与えてください（✅でマーク）。推論は清晰で論理的であること。",
+    "en-US": "\n\n[Reasoning Mode] Please first show your reasoning process (mark with 🤔), then give the final answer (mark with ✅). Reasoning should be clear, logical, and include key analysis steps.",
+    "ko-KR": "\n\n[추론 모드] 먼저 추론 과정을 보여주세요(🤔로 표시), 그 다음 최종 답변을 주세요(✅로 표시). 추론은 명확하고 논리적이어야 합니다.",
+    "de-DE": "\n\n[Reasoning-Modus] Bitte zeigen Sie zuerst Ihren Reasoning-Prozess (markiert mit 🤔), dann geben Sie die finale Antwort (markiert mit ✅). Das Reasoning soll klar und logisch sein.",
+    "fr-FR": "\n\n[Mode Raisonnement] Veuillez d'abord montrer votre processus de raisonnement (marqué avec 🤔), puis donnez la réponse finale (marquée avec ✅). Le raisonnement doit être clair et logique.",
+    "es-ES": "\n\n[Modo Razonamiento] Por favor muestre primero su proceso de razonamiento (marcado con 🤔), luego dé la respuesta final (marcada con ✅). El razonamiento debe ser claro y lógico."
+  },
+  "chat.generating": {
+    "zh-CN": "生成中",
+    "zh-TW": "生成中",
+    "ja-JP": "生成中",
+    "en-US": "Generating",
+    "ko-KR": "생성 중",
+    "de-DE": "Generiert",
+    "fr-FR": "Génération",
+    "es-ES": "Generando"
+  },
+  "chat.sending": {
+    "zh-CN": "发送中",
+    "zh-TW": "發送中",
+    "ja-JP": "送信中",
+    "en-US": "Sending",
+    "ko-KR": "전송 중",
+    "de-DE": "Sendet",
+    "fr-FR": "Envoi",
+    "es-ES": "Enviando"
+  },
+  "chat.stop": {
+    "zh-CN": "停止",
+    "zh-TW": "停止",
+    "ja-JP": "停止",
+    "en-US": "Stop",
+    "ko-KR": "중지",
+    "de-DE": "Stopp",
+    "fr-FR": "Arrêter",
+    "es-ES": "Detener"
+  },
+  "ui.download": {
+    "zh-CN": "下载",
+    "zh-TW": "下載",
+    "ja-JP": "ダウンロード",
+    "en-US": "Download",
+    "ko-KR": "다운로드",
+    "de-DE": "Herunterladen",
+    "fr-FR": "Télécharger",
+    "es-ES": "Descargar"
+  },
+  "chat.press_enter": {
+    "zh-CN": "按回车确认重命名",
+    "zh-TW": "按回車確認重命名",
+    "ja-JP": "Enterで確定",
+    "en-US": "Press Enter to confirm",
+    "ko-KR": "엔터를 눌러 확인",
+    "de-DE": "Enter drücken zum Bestätigen",
+    "fr-FR": "Appuyez sur Entrée pour confirmer",
+    "es-ES": "Presione Enter para confirmar"
+  },
+  "chat.analyze_files": {
+    "zh-CN": "请分析以下文件内容：",
+    "zh-TW": "請分析以下檔案內容：",
+    "ja-JP": "以下のファイル内容を分析してください：",
+    "en-US": "Please analyze the following files:",
+    "ko-KR": "다음 파일 내용을 분석해주세요:",
+    "de-DE": "Bitte analysieren Sie die folgenden Dateien:",
+    "fr-FR": "Veuillez analyser le contenu des fichiers suivants:",
+    "es-ES": "Por favor analice el contenido de los siguientes archivos:"
+  },
+  "chat.attached_sep": {
+    "zh-CN": "--- 附件 ---",
+    "zh-TW": "--- 附件 ---",
+    "ja-JP": "--- 添付ファイル ---",
+    "en-US": "--- Attachments ---",
+    "ko-KR": "--- 첨부 파일 ---",
+    "de-DE": "--- Anhang ---",
+    "fr-FR": "--- Pièces jointes ---",
+    "es-ES": "--- Archivos adjuntos ---"
+  },
+  "chat.user_tag": {
+    "zh-CN": "👤 **用户**",
+    "zh-TW": "👤 **用戶**",
+    "ja-JP": "👤 **ユーザー**",
+    "en-US": "**User**",
+    "ko-KR": "**사용자**",
+    "de-DE": "**Benutzer**",
+    "fr-FR": "**Utilisateur**",
+    "es-ES": "**Usuario**"
+  },
+  "chat.ai_tag": {
+    "zh-CN": "🤖 **蕾姆**",
+    "zh-TW": "🤖 **蕾姆**",
+    "ja-JP": "🤖 **レム**",
+    "en-US": "**Assistant**",
+    "ko-KR": "**어시스턴트**",
+    "de-DE": "**Assistent**",
+    "fr-FR": "**Assistant**",
+    "es-ES": "**Asistente**"
+  },
+  "chat.conversation_count": {
+    "zh-CN": "{} 个会话",
+    "zh-TW": "{} 個會話",
+    "ja-JP": "{} 個のセッション",
+    "en-US": "{} conversations",
+    "ko-KR": "{} 개의 대화",
+    "de-DE": "{} Unterhaltungen",
+    "fr-FR": "{} conversations",
+    "es-ES": "{} conversaciones"
+  },
+  "chat.message_count": {
+    "zh-CN": "{} 条消息",
+    "zh-TW": "{} 條訊息",
+    "ja-JP": "{} 件のメッセージ",
+    "en-US": "{} messages",
+    "ko-KR": "{} 개의 메시지",
+    "de-DE": "{} Nachrichten",
+    "fr-FR": "{} messages",
+    "es-ES": "{} mensajes"
+  },
+  "chat.rename_placeholder": {
+    "zh-CN": "会话名称",
+    "zh-TW": "會話名稱",
+    "ja-JP": "セッション名",
+    "en-US": "Session name",
+    "ko-KR": "대화 이름",
+    "de-DE": "Sitzungsname",
+    "fr-FR": "Nom de la session",
+    "es-ES": "Nombre de la sesión"
+  },
+  "chat.reasoning_toggle": {
+    "zh-CN": "查看思考过程",
+    "zh-TW": "查看思考過程",
+    "ja-JP": "思考過程を表示",
+    "en-US": "Show Reasoning",
+    "ko-KR": "사고 과정 보기",
+    "de-DE": "Denkprozess anzeigen",
+    "fr-FR": "Afficher le raisonnement",
+    "es-ES": "Mostrar razonamiento"
+  },
+  "chat.history_title": {
+    "zh-CN": "对话历史",
+    "zh-TW": "對話歷史",
+    "ja-JP": "会話履歴",
+    "en-US": "Chat History",
+    "ko-KR": "대화 기록",
+    "de-DE": "Chatverlauf",
+    "fr-FR": "Historique",
+    "es-ES": "Historial"
+  },
+  "models.count": {
+    "zh-CN": "{count} 个",
+    "zh-TW": "{count} 個",
+    "ja-JP": "{count} 個",
+    "en-US": "{count} models",
+    "ko-KR": "{count}개",
+    "de-DE": "{count} Modelle",
+    "fr-FR": "{count} modèles",
+    "es-ES": "{count} modelos"
+  },
+  "settings.java_engine": {
+    "zh-CN": "Java 引擎",
+    "zh-TW": "Java 引擎",
+    "ja-JP": "Java エンジン",
+    "en-US": "Java Engine",
+    "ko-KR": "Java 엔진",
+    "de-DE": "Java Engine",
+    "fr-FR": "Moteur Java",
+    "es-ES": "Motor Java"
+  },
+  "settings.build_date_value": {
+    "zh-CN": "2026-05-20",
+    "zh-TW": "2026-05-20",
+    "ja-JP": "2026-05-20",
+    "en-US": "2026-05-20",
+    "ko-KR": "2026-05-20",
+    "de-DE": "2026-05-20",
+    "fr-FR": "2026-05-20",
+    "es-ES": "2026-05-20"
+  },
+  "models.clear_cache_confirm": {
+    "zh-CN": "已删除所有模型缓存文件",
+    "zh-TW": "已刪除所有模型快取檔案",
+    "ja-JP": "モデルキャッシュを削除しました",
+    "en-US": "Model cache files deleted",
+    "ko-KR": "모델 캐시 파일 삭제됨",
+    "de-DE": "Modell-Cache gelöscht",
+    "fr-FR": "Cache de modèles supprimé",
+    "es-ES": "Caché de modelos eliminado"
+  },
+  "models.total_count": {
+    "zh-CN": "{count} 总计",
+    "zh-TW": "{count} 總計",
+    "ja-JP": "{count} 合計",
+    "en-US": "{count} total",
+    "ko-KR": "Total Count",
+    "de-DE": "Total Count",
+    "fr-FR": "Total Count",
+    "es-ES": "Total Count"
+  },
+  "models.current_default": {
+    "zh-CN": "当前默认模型",
+    "zh-TW": "當前默認模型",
+    "ja-JP": "現在のデフォルト",
+    "en-US": "Current default",
+    "ko-KR": "Current Default",
+    "de-DE": "Current Default",
+    "fr-FR": "Current Default",
+    "es-ES": "Current Default"
+  },
+  "models.set_default_llama": {
+    "zh-CN": "设为默认 (llama.cpp)",
+    "zh-TW": "設為默認 (llama.cpp)",
+    "ja-JP": "デフォルトに設定 (llama.cpp)",
+    "en-US": "Set as default (llama.cpp)",
+    "ko-KR": "Set Default Llama",
+    "de-DE": "Set Default Llama",
+    "fr-FR": "Set Default Llama",
+    "es-ES": "Set Default Llama"
+  },
+  "models.set_default_mlx": {
+    "zh-CN": "设为默认 (MLX)",
+    "zh-TW": "設為默認 (MLX)",
+    "ja-JP": "デフォルトに設定 (MLX)",
+    "en-US": "Set as default (MLX)",
+    "ko-KR": "Set Default Mlx",
+    "de-DE": "Set Default Mlx",
+    "fr-FR": "Set Default Mlx",
+    "es-ES": "Set Default Mlx"
+  },
+  "models.multimodal": {
+    "zh-CN": "多模态",
+    "zh-TW": "多模態",
+    "ja-JP": "マルチモーダル",
+    "en-US": "Multimodal",
+    "ko-KR": "Multimodal",
+    "de-DE": "Multimodal",
+    "fr-FR": "Multimodal",
+    "es-ES": "Multimodal"
+  },
+  "models.engine_id": {
+    "zh-CN": "引擎标识",
+    "zh-TW": "引擎標識",
+    "ja-JP": "エンジンID",
+    "en-US": "Engine ID",
+    "ko-KR": "Engine Id",
+    "de-DE": "Engine Id",
+    "fr-FR": "Engine Id",
+    "es-ES": "Engine Id"
+  },
+  "models.mod_date": {
+    "zh-CN": "修改时间",
+    "zh-TW": "修改時間",
+    "ja-JP": "更新日時",
+    "en-US": "Modified",
+    "ko-KR": "Mod Date",
+    "de-DE": "Mod Date",
+    "fr-FR": "Mod Date",
+    "es-ES": "Mod Date"
+  },
+  "models.full_path": {
+    "zh-CN": "完整路径",
+    "zh-TW": "完整路徑",
+    "ja-JP": "フルパス",
+    "en-US": "Full path",
+    "ko-KR": "Full Path",
+    "de-DE": "Full Path",
+    "fr-FR": "Full Path",
+    "es-ES": "Full Path"
+  },
+  "models.filter_all": {
+    "zh-CN": "全部",
+    "zh-TW": "全部",
+    "ja-JP": "すべて",
+    "en-US": "All",
+    "ko-KR": "Filter All",
+    "de-DE": "Filter All",
+    "fr-FR": "Filter All",
+    "es-ES": "Filter All"
+  },
+  "download.queue_tab": {
+    "zh-CN": "队列",
+    "zh-TW": "队列",
+    "ja-JP": "キュー",
+    "en-US": "Queue",
+    "ko-KR": "Queue Tab",
+    "de-DE": "Queue Tab",
+    "fr-FR": "Queue Tab",
+    "es-ES": "Queue Tab"
+  },
+  "models.downloads": {
+    "zh-CN": "下载",
+    "zh-TW": "下載",
+    "ja-JP": "ダウンロード",
+    "en-US": "Downloads",
+    "ko-KR": "다운로드",
+    "de-DE": "Downloads",
+    "fr-FR": "Téléchargements",
+    "es-ES": "Descargas"
+  },
+  "models.refreshed": {
+    "zh-CN": "已刷新",
+    "zh-TW": "已重新整理",
+    "ja-JP": "更新済み",
+    "en-US": "Refreshed",
+    "ko-KR": "새로고침",
+    "de-DE": "Neu geladen",
+    "fr-FR": "Actualisé",
+    "es-ES": "Actualizado"
+  },
+  "about.version": {
+    "zh-CN": "版本 {version}",
+    "zh-TW": "版本 {version}",
+    "en-US": "Version {version}",
+    "ja-JP": "バージョン {version}",
+    "ko-KR": "버전 {version}",
+    "de-DE": "Version {version}",
+    "fr-FR": "Version {version}",
+    "es-ES": "Versión {version}"
+  },
+  "about.tagline": {
+    "zh-CN": "AI 桌面宠物 · 本地 LLM 推理 · SwiftUI 原生体验",
+    "zh-TW": "AI 桌面寵物 · 本地 LLM 推理 · SwiftUI 原生體驗",
+    "en-US": "AI Desktop Pet · Local LLM · Native SwiftUI",
+    "ja-JP": "AI デスクトップペット · ローカルLLM · ネイティブSwiftUI",
+    "ko-KR": "AI 데스크톱 펫 · 로컬 LLM · 네이티브 SwiftUI",
+    "de-DE": "AI Desktop Haustier · Lokales LLM · Natives SwiftUI",
+    "fr-FR": "Animal de Compagnie IA · LLM Local · SwiftUI Natif",
+    "es-ES": "Mascota IA de Escritorio · LLM Local · SwiftUI Nativo"
+  },
+  "settings.lang_auto": {
+    "zh-CN": "🌐 自动（跟随系统）",
+    "zh-TW": "🌐 自動（跟隨系統）",
+    "ja-JP": "🌐 自動（システムに従う）",
+    "en-US": "🌐 Auto (System)",
+    "ko-KR": "🌐 자동 (시스템 따름)",
+    "de-DE": "🌐 Auto (System)",
+    "fr-FR": "🌐 Auto (Système)",
+    "es-ES": "🌐 Auto (Sistema)"
+  },
+  "settings.lang_detected": {
+    "zh-CN": "→ 检测到: {lang}",
+    "zh-TW": "→ 檢測到: {lang}",
+    "ja-JP": "→ 検出: {lang}",
+    "en-US": "→ Detected: {lang}",
+    "ko-KR": "→ 감지됨: {lang}",
+    "de-DE": "→ Erkannt: {lang}",
+    "fr-FR": "→ Détecté: {lang}",
+    "es-ES": "→ Detectado: {lang}"
+  },
+  "toast.chat_cleared": {
+    "zh-CN": "🗑️ 对话已清空",
+    "zh-TW": "🗑️ 對話已清空",
+    "ja-JP": "🗑️ 会話をクリアしました",
+    "en-US": "🗑️ Chat cleared",
+    "ko-KR": "🗑️ 대화가 지워졌습니다",
+    "de-DE": "🗑️ Chat geleert",
+    "fr-FR": "🗑️ Discussion effacée",
+    "es-ES": "🗑️ Chat vaciado"
+  },
+  "toast.engine_starting": {
+    "zh-CN": "⏳ 引擎启动中，请稍候…",
+    "zh-TW": "⏳ 引擎啟動中，請稍候…",
+    "ja-JP": "⏳ エンジン起動中、しばらくお待ちください…",
+    "en-US": "⏳ Engine starting, please wait…",
+    "ko-KR": "⏳ 엔진 시작 중, 잠시만 기다려주세요…",
+    "de-DE": "⏳ Engine startet, bitte warten…",
+    "fr-FR": "⏳ Démarrage du moteur, veuillez patienter…",
+    "es-ES": "⏳ Iniciando motor, espere por favor…"
+  },
+  "toast.summon_failed_no_response": {
+    "zh-CN": "❌ 召唤失败：引擎无响应",
+    "zh-TW": "❌ 召喚失敗：引擎無響應",
+    "ja-JP": "❌ 召喚失敗：エンジンが応答しません",
+    "en-US": "❌ Summon failed: engine not responding",
+    "ko-KR": "❌ 소환 실패: 엔진 응답 없음",
+    "de-DE": "❌ Beschwörung fehlgeschlagen: Engine antwortet nicht",
+    "fr-FR": "❌ Invocation échouée: moteur ne répond pas",
+    "es-ES": "❌ Invocación fallida: motor sin respuesta"
+  },
+  "toast.summon_success": {
+    "zh-CN": "✨ {name} 已召唤到桌面",
+    "zh-TW": "✨ {name} 已召喚到桌面",
+    "ja-JP": "✨ {name} をデスクトップに召喚しました",
+    "en-US": "✨ {name} summoned to desktop",
+    "ko-KR": "✨ {name}을(를) 데스크톱에 소환했습니다",
+    "de-DE": "✨ {name} auf den Desktop beschworen",
+    "fr-FR": "✨ {name} invoqué(e) sur le bureau",
+    "es-ES": "✨ {name} invocado en el escritorio"
+  },
+  "toast.summon_failed": {
+    "zh-CN": "❌ 召唤失败：{info}",
+    "zh-TW": "❌ 召喚失敗：{info}",
+    "ja-JP": "❌ 召喚失敗：{info}",
+    "en-US": "❌ Summon failed: {info}",
+    "ko-KR": "❌ 소환 실패: {info}",
+    "de-DE": "❌ Beschwörung fehlgeschlagen: {info}",
+    "fr-FR": "❌ Invocation échouée: {info}",
+    "es-ES": "❌ Invocación fallida: {info}"
+  },
+  "toast.all_active": {
+    "zh-CN": "🎉 所有角色均已激活！",
+    "zh-TW": "🎉 所有角色均已啟用！",
+    "ja-JP": "🎉 すべてのキャラクターがアクティブです！",
+    "en-US": "🎉 All characters are active!",
+    "ko-KR": "🎉 모든 캐릭터가 활성화되었습니다!",
+    "de-DE": "🎉 Alle Charaktere sind aktiv!",
+    "fr-FR": "🎉 Tous les personnages sont actifs!",
+    "es-ES": "🎉 ¡Todos los personajes están activos!"
+  },
+  "toast.dismissed": {
+    "zh-CN": "{name} 已遣散",
+    "zh-TW": "{name} 已遣散",
+    "ja-JP": "{name} を解散しました",
+    "en-US": "{name} dismissed",
+    "ko-KR": "{name}을(를) 해산했습니다",
+    "de-DE": "{name} entlassen",
+    "fr-FR": "{name} renvoyé(e)",
+    "es-ES": "{name} despedido"
+  },
+  "toast.marked_return": {
+    "zh-CN": "{name} 已标记返回",
+    "zh-TW": "{name} 已標記返回",
+    "ja-JP": "{name} に帰還マークを付けました",
+    "en-US": "{name} marked for return",
+    "ko-KR": "{name} 복귀 표시됨",
+    "de-DE": "{name} für Rückkehr markiert",
+    "fr-FR": "{name} marqué(e) pour le retour",
+    "es-ES": "{name} marcado para retorno"
+  },
+  "toast.engine_not_ready": {
+    "zh-CN": "⏳ 引擎未就绪",
+    "zh-TW": "⏳ 引擎未就緒",
+    "ja-JP": "⏳ エンジンの準備ができていません",
+    "en-US": "⏳ Engine not ready",
+    "ko-KR": "⏳ 엔진 준비 안 됨",
+    "de-DE": "⏳ Engine nicht bereit",
+    "fr-FR": "⏳ Moteur non prêt",
+    "es-ES": "⏳ Motor no listo"
+  },
+  "toast.all_dismissed": {
+    "zh-CN": "所有角色已遣散",
+    "zh-TW": "所有角色已遣散",
+    "ja-JP": "すべてのキャラクターを解散しました",
+    "en-US": "All characters dismissed",
+    "ko-KR": "모든 캐릭터가 해산되었습니다",
+    "de-DE": "Alle Charaktere entlassen",
+    "fr-FR": "Tous les personnages renvoyés",
+    "es-ES": "Todos los personajes despedidos"
+  },
+  "toast.cleared_response": {
+    "zh-CN": "角色已清除（引擎响应: {info}）",
+    "zh-TW": "角色已清除（引擎響應: {info}）",
+    "ja-JP": "キャラクターをクリアしました（エンジン応答: {info}）",
+    "en-US": "Characters cleared (engine response: {info})",
+    "ko-KR": "캐릭터가 삭제되었습니다 (엔진 응답: {info})",
+    "de-DE": "Charaktere gelöscht (Engine-Antwort: {info})",
+    "fr-FR": "Personnages effacés (réponse moteur: {info})",
+    "es-ES": "Personajes eliminados (respuesta del motor: {info})"
+  },
+  "toast.url_failed": {
+    "zh-CN": "❌ URL 构造失败",
+    "zh-TW": "❌ URL 構造失敗",
+    "ja-JP": "❌ URL の構築に失敗しました",
+    "en-US": "❌ URL construction failed",
+    "ko-KR": "❌ URL 구성 실패",
+    "de-DE": "❌ URL-Konstruktion fehlgeschlagen",
+    "fr-FR": "❌ Échec de construction de l'URL",
+    "es-ES": "❌ Fallo en la construcción de la URL"
+  },
+  "toast.download_start": {
+    "zh-CN": "📥 开始下载 {name}（{label}）",
+    "zh-TW": "📥 開始下載 {name}（{label}）",
+    "ja-JP": "📥 {name}（{label}）のダウンロードを開始",
+    "en-US": "📥 Downloading {name} ({label})",
+    "ko-KR": "📥 {name}({label}) 다운로드 시작",
+    "de-DE": "📥 Lade {name} ({label}) herunter",
+    "fr-FR": "📥 Téléchargement de {name} ({label})",
+    "es-ES": "📥 Descargando {name} ({label})"
+  },
+  "toast.download_mmproj": {
+    "zh-CN": "📥 同时下载 {name} 视觉投影文件",
+    "zh-TW": "📥 同時下載 {name} 視覺投影文件",
+    "ja-JP": "📥 {name} のビジョンプロジェクションファイルもダウンロード中",
+    "en-US": "📥 Also downloading {name} vision projection",
+    "ko-KR": "📥 {name} 비전 프로젝션 파일도 다운로드 중",
+    "de-DE": "📥 Lade auch {name} Vision-Projektion herunter",
+    "fr-FR": "📥 Téléchargement aussi de la projection visuelle {name}",
+    "es-ES": "📥 Descargando también proyección visual {name}"
+  },
+  "toast.mlx_mirror_download": {
+    "zh-CN": "📥 MLX 镜像下载 {name}…",
+    "zh-TW": "📥 MLX 鏡像下載 {name}…",
+    "ja-JP": "📥 MLX ミラーから {name} をダウンロード中…",
+    "en-US": "📥 MLX mirror downloading {name}…",
+    "ko-KR": "📥 MLX 미러에서 {name} 다운로드 중…",
+    "de-DE": "📥 MLX-Mirror lädt {name} herunter…",
+    "fr-FR": "📥 Téléchargement MLX miroir {name}…",
+    "es-ES": "📥 Descargando {name} desde espejo MLX…"
+  },
+  "ui.none": {
+    "zh-CN": "无",
+    "zh-TW": "無",
+    "ja-JP": "なし",
+    "en-US": "None",
+    "ko-KR": "없음",
+    "de-DE": "Keine",
+    "fr-FR": "Aucun",
+    "es-ES": "Ninguno"
+  },
+  "toast.mlx_done": {
+    "zh-CN": "✅ {name} 下载完成 {path}",
+    "zh-TW": "✅ {name} 下載完成 {path}",
+    "ja-JP": "✅ {name} ダウンロード完了 {path}",
+    "en-US": "✅ {name} download complete {path}",
+    "ko-KR": "✅ {name} 다운로드 완료 {path}",
+    "de-DE": "✅ {name} Download abgeschlossen {path}",
+    "fr-FR": "✅ {name} téléchargement terminé {path}",
+    "es-ES": "✅ {name} descarga completada {path}"
+  },
+  "toast.mlx_failed": {
+    "zh-CN": "❌ {name} 下载失败",
+    "zh-TW": "❌ {name} 下載失敗",
+    "ja-JP": "❌ {name} ダウンロード失敗",
+    "en-US": "❌ {name} download failed",
+    "ko-KR": "❌ {name} 다운로드 실패",
+    "de-DE": "❌ {name} Download fehlgeschlagen",
+    "fr-FR": "❌ {name} échec téléchargement",
+    "es-ES": "❌ {name} fallo de descarga"
+  },
+  "toast.model_deleted": {
+    "zh-CN": "🗑️ 已删除 {name}",
+    "zh-TW": "🗑️ 已刪除 {name}",
+    "ja-JP": "🗑️ {name} を削除しました",
+    "en-US": "🗑️ Deleted {name}",
+    "ko-KR": "🗑️ {name} 삭제됨",
+    "de-DE": "🗑️ {name} gelöscht",
+    "fr-FR": "🗑️ {name} supprimé",
+    "es-ES": "🗑️ {name} eliminado"
+  },
+  "toast.model_imported": {
+    "zh-CN": "✅ 已导入 {name}",
+    "zh-TW": "✅ 已匯入 {name}",
+    "ja-JP": "✅ {name} をインポートしました",
+    "en-US": "✅ Imported {name}",
+    "ko-KR": "✅ {name} 가져오기 완료",
+    "de-DE": "✅ {name} importiert",
+    "fr-FR": "✅ {name} importé",
+    "es-ES": "✅ {name} importado"
+  },
+  "download.action_label": {
+    "zh-CN": "下载 {label}（{kind}）",
+    "zh-TW": "下載 {label}（{kind}）",
+    "ja-JP": "{label}（{kind}）をダウンロード",
+    "en-US": "Download {label} ({kind})",
+    "ko-KR": "{label}（{kind}）다운로드",
+    "de-DE": "{label} ({kind}) herunterladen",
+    "fr-FR": "Télécharger {label} ({kind})",
+    "es-ES": "Descargar {label} ({kind})"
   }
 }

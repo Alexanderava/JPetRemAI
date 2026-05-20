@@ -19,11 +19,13 @@ struct AboutView: View {
             Text("JPetRemAI")
                 .font(.system(size: 24, weight: .bold, design: .rounded))
 
-            Text("版本 6.0.0 · macOS 26 Native")
-                .font(.system(size: 12, design: .rounded))
-                .foregroundStyle(.secondary)
+            if let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String {
+                Text(I18NManager.shared["about.version"].replacingOccurrences(of: "{version}", with: ver) + " · macOS 26 Native")
+                    .font(.system(size: 12, design: .rounded))
+                    .foregroundStyle(.secondary)
+            }
 
-            Text("AI 桌面宠物 · 本地 LLM 推理 · SwiftUI 原生体验")
+            Text(I18NManager.shared["about.tagline"])
                 .font(.system(size: 11, design: .rounded))
                 .foregroundStyle(.tertiary)
                 .multilineTextAlignment(.center)

@@ -10,7 +10,7 @@ OUT="$SCRIPT_DIR/output"
 ENGINE="$SCRIPT_DIR/engine"
 APP_NAME="JPetRemAI"
 BUNDLE_ID="com.jpetrem.app.v6"
-VERSION="6.0.0"
+VERSION="6.0.1"
 APP_BUNDLE="$OUT/$APP_NAME.app"
 
 echo "╔══════════════════════════════════════════════════════╗"
@@ -26,6 +26,9 @@ else
 fi
 
 # ── 2. 准备目录 ──
+# 处理 pip/JDK 安装产生的只读文件权限：先让目录可写，再递归加写权限
+find "$OUT" -type d -exec chmod u+w {} \; 2>/dev/null || true
+chmod -R u+w "$OUT" 2>/dev/null || true
 rm -rf "$OUT"
 mkdir -p "$OUT" "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
 
@@ -136,8 +139,8 @@ codesign -f -s "$SIGN_ID" --timestamp "$APP_BUNDLE" 2>/dev/null && \
 # ── 8. PKG ──
 echo ""
 echo ">>> [6] 创建 PKG..."
-PKG_STAGING="$OUT/pkg_staging"; mkdir -p "$PKG_STAGING/Applications"
-cp -R "$APP_BUNDLE" "$PKG_STAGING/Applications/"
+PKG_STAGING="$OUT/pkg_staging"; mkdir -p "$PKG_STAGING"
+cp -R "$APP_BUNDLE" "$PKG_STAGING/"
 cat > "$OUT/postinstall" << 'PI'
 #!/bin/bash
 APP="/Applications/JPetRemAI.app"
@@ -149,7 +152,7 @@ echo "✅ JPetRemAI v6 安装完成"
 PI
 chmod +x "$OUT/postinstall"
 pkgbuild --root "$PKG_STAGING" --scripts "$OUT" --identifier "$BUNDLE_ID" \
-  --version "$VERSION" --install-location "/" "$OUT/$APP_NAME.pkg" 2>&1
+  --version "$VERSION" --install-location "/Applications" "$OUT/$APP_NAME.pkg" 2>&1
 rm -rf "$PKG_STAGING" "$OUT/postinstall"
 echo "   ✅ PKG: $(du -sh "$OUT/$APP_NAME.pkg" | cut -f1)"
 

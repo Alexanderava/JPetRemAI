@@ -12,10 +12,12 @@ final class JavaBridge {
     private var processPid: Int32 = 0
     var engineReady: Bool { _engineReady }
     private var _engineReady = false
+    private var engineStopRequested = false
 
     private init() {}
 
     func startEngine() {
+        engineStopRequested = false
         let res = Bundle.main.bundlePath + "/Contents/Resources"
         let javaBin = Bundle.main.bundlePath + "/Contents/Java/Home/bin/java"
         let libPath = res + "/lib"
@@ -80,7 +82,13 @@ final class JavaBridge {
             DispatchQueue.global().async { [weak self] in
                 proc.waitUntilExit()
                 print("[Bridge] ⚠️ Java 引擎已退出 (code: \(proc.terminationStatus))")
-                self?._engineReady = false
+                guard let self = self else { return }
+                self._engineReady = false
+                if !self.engineStopRequested {
+                    DispatchQueue.main.async {
+                        NotificationCenter.default.post(name: .engineExited, object: nil)
+                    }
+                }
             }
 
             DispatchQueue.global().async { [weak self] in
@@ -107,6 +115,7 @@ final class JavaBridge {
 
     func stopEngine() {
         guard let proc = process else { return }
+        engineStopRequested = true
         proc.terminate()
         DispatchQueue.global().asyncAfter(deadline: .now() + 1.5) {
             if proc.isRunning { proc.interrupt() }
@@ -176,11 +185,14 @@ final class JavaBridge {
 
     private func killExistingJavas() {
         let p = Process()
-        p.launchPath = "/usr/bin/pkill"; p.arguments = ["-9", "-f", "ShimejiEE.jar"]
+        p.launchPath = "/usr/bin/pkill"
+        // 仅 kill 本 App bundle 内的 ShimejiEE 进程（避免误杀同名 jar 的外部 Java 进程）
+        p.arguments = ["-9", "-f", "\(Bundle.main.bundlePath).*ShimejiEE.jar"]
         try? p.run(); p.waitUntilExit()
     }
 }
 
 extension Notification.Name {
     static let engineReady = Notification.Name("engineReady")
+    static let engineExited = Notification.Name("engineExited")
 }

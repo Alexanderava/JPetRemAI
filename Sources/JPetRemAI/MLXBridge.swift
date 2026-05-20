@@ -12,6 +12,7 @@ class MLXBridge: ObservableObject {
 
     private var process: Process?
     private var port: Int = 8081  // 与 llama-server 端口错开
+    private var activeChatTask: URLSessionDataTask?
     private let session = URLSession(configuration: {
         let c = URLSessionConfiguration.default
         c.timeoutIntervalForRequest = 120
@@ -23,7 +24,7 @@ class MLXBridge: ObservableObject {
     @Published var serverPID: Int32 = 0
     @Published var currentModel: String? = nil
     @Published var mlxAvailable = false
-    @Published var statusText = "检测中..."
+    @Published var statusText = I18NManager.shared["status.detecting"]
 
     /// 内置 Python3.12 可执行文件（App bundle 内）
     private let bundledPython: String = {
@@ -51,10 +52,10 @@ class MLXBridge: ObservableObject {
                 let mlxOK = mlxResult.contains("OK")
                 DispatchQueue.main.async {
                     self.mlxAvailable = mlxOK
-                    self.statusText = mlxOK ? "MLX 已就绪" : "MLX 模块异常"
+                    self.statusText = mlxOK ? I18NManager.shared["status.mlx_ready"] : I18NManager.shared["status.mlx_error"]
                 }
             } else {
-                DispatchQueue.main.async { self.statusText = "Python 引擎缺失" }
+                DispatchQueue.main.async { self.statusText = I18NManager.shared["status.py_missing"] }
             }
         }
     }
@@ -62,7 +63,7 @@ class MLXBridge: ObservableObject {
     // MARK: - Server
 
     func startServer(modelRepo: String = "") {
-        guard !isRunning else { return }
+        // Allow re-entry: stop existing server first
         stopServer()
 
         guard FileManager.default.isExecutableFile(atPath: bundledPython) else {
@@ -70,20 +71,42 @@ class MLXBridge: ObservableObject {
             return
         }
 
-        // mlx_lm server 使用 --model 参数加载 mlx-community 模型
-        let repo = modelRepo.isEmpty ? detectDefaultModel() : modelRepo
+        // 先查找本地已下载的模型
+        let repo = modelRepo.isEmpty ? findLocalModel() ?? detectDefaultModel() : modelRepo
         print("[MLX] 启动模型: \(repo)")
+        
+        // 如果是 hf repo 格式，检查是否已预下载到本地
+        let modelPath: String
+        if repo.contains("/") {
+            let localCacheDir = Bundle.main.bundlePath + "/Contents/Resources/mlx-models/models--" + repo.replacingOccurrences(of: "/", with: "--")
+            if FileManager.default.fileExists(atPath: localCacheDir + "/snapshots") {
+                modelPath = localCacheDir
+                print("[MLX] 使用本地缓存: \(localCacheDir)")
+            } else {
+                modelPath = repo
+            }
+        } else {
+            modelPath = repo
+        }
 
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: bundledPython)
-        // 国内镜像：huggingface_hub 下载模型走 hf-mirror.com
-        proc.environment = ProcessInfo.processInfo.environment.merging([
+        
+        // 设置环境变量：多镜像 fallback + 代理（从用户设置读取）
+        let proxy = UserDefaults.standard.string(forKey: "downloadProxy") ?? ""
+        var envOverrides: [String: String] = [
             "HF_ENDPOINT": "https://hf-mirror.com",
             "HF_HUB_ENABLE_HF_TRANSFER": "1",
-        ]) { (_, new) in new }
+            "NO_PROXY": "localhost,127.0.0.1,::1",
+        ]
+        if !proxy.isEmpty {
+            envOverrides["HTTPS_PROXY"] = proxy
+            envOverrides["HTTP_PROXY"] = proxy
+        }
+        proc.environment = ProcessInfo.processInfo.environment.merging(envOverrides) { (_, new) in new }
         proc.arguments = [
             "-m", "mlx_lm", "server",
-            "--model", repo,
+            "--model", modelPath,
             "--host", "127.0.0.1",
             "--port", "\(port)",
         ]
@@ -135,11 +158,34 @@ class MLXBridge: ObservableObject {
         let files = (try? FileManager.default.contentsOfDirectory(atPath: modelsDir)) ?? []
         return files.first ?? "mlx-community/Qwen3.5-4B-4bit"
     }
+    
+    private func findLocalModel() -> String? {
+        // 查找 hf-mirror 本地缓存目录
+        let cacheBase = Bundle.main.bundlePath + "/Contents/Resources/mlx-models"
+        guard let dirs = try? FileManager.default.contentsOfDirectory(atPath: cacheBase) else { return nil }
+        for dir in dirs {
+            if dir.hasPrefix("models--") {
+                // 解析 repo 路径: models--mlx-community--Qwen3.5-4B-4bit → mlx-community/Qwen3.5-4B-4bit
+                let repo = dir.replacingOccurrences(of: "models--", with: "").replacingOccurrences(of: "--", with: "/")
+                if FileManager.default.fileExists(atPath: cacheBase + "/" + dir + "/snapshots") {
+                    return repo
+                }
+            }
+        }
+        return nil
+    }
 
     // MARK: - Chat (OpenAI-compatible, same interface as LlamaBridge)
 
     struct ChatRequest: Codable {
         let messages: [Message]; let stream: Bool
+        var temperature: Double = 0.7
+        var top_k: Int? = nil
+        var top_p: Double? = nil
+        var min_p: Double? = nil
+        var repeat_penalty: Double? = nil
+        var max_tokens: Int? = nil
+        var seed: Int? = nil
         struct Message: Codable { let role: String; let content: String }
     }
 
@@ -148,7 +194,10 @@ class MLXBridge: ObservableObject {
         struct Choice: Codable { let message: Message; struct Message: Codable { let content: String } }
     }
 
-    func chat(prompt: String, system: String, completion: @escaping (String?) -> Void) {
+    func chat(prompt: String, system: String, temperature: Double = 0.7,
+              topK: Int? = nil, topP: Double? = nil, minP: Double? = nil,
+              repeatPenalty: Double? = nil, maxTokens: Int? = nil, seed: Int? = nil,
+              completion: @escaping (String?) -> Void) {
         guard isRunning else {
             print("[MLX] ⚠️ 服务器未运行")
             completion(nil)
@@ -164,7 +213,9 @@ class MLXBridge: ObservableObject {
         let body = ChatRequest(
             messages: [.init(role: "system", content: system),
                        .init(role: "user", content: prompt)],
-            stream: false)
+            stream: false, temperature: temperature,
+            top_k: topK, top_p: topP, min_p: minP,
+            repeat_penalty: repeatPenalty, max_tokens: maxTokens, seed: seed)
 
         do {
             req.httpBody = try JSONEncoder().encode(body)
@@ -173,7 +224,8 @@ class MLXBridge: ObservableObject {
         }
 
         let start = Date()
-        session.dataTask(with: req) { data, _, error in
+        let task = session.dataTask(with: req) { [weak self] data, _, error in
+            self?.activeChatTask = nil
             let elapsed = Date().timeIntervalSince(start)
             guard let data = data, error == nil,
                   let resp = try? JSONDecoder().decode(ChatResponse.self, from: data),
@@ -185,7 +237,15 @@ class MLXBridge: ObservableObject {
             let ms = Int(elapsed * 1000)
             print("[MLX] ✅ \(ms)ms: \(text.prefix(80))")
             completion(text.trimmingCharacters(in: .whitespacesAndNewlines))
-        }.resume()
+        }
+        activeChatTask = task
+        task.resume()
+    }
+
+    /// Cancel active chat request
+    func stopChat() {
+        activeChatTask?.cancel()
+        activeChatTask = nil
     }
 
     // MARK: - Shell helper (uses bundled Python3)

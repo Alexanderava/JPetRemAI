@@ -10,6 +10,8 @@ class LlamaBridge: ObservableObject {
 
     private var process: Process?
     private var port: Int = 8080
+    private var activeStreamTask: URLSessionDataTask?
+    private var activeSession: URLSession?
     private let session = URLSession(configuration: {
         let c = URLSessionConfiguration.default
         c.timeoutIntervalForRequest = 120
@@ -39,9 +41,8 @@ class LlamaBridge: ObservableObject {
 
     /// 启动 llama-server，指定模型（nil=自动选第一个）
     func startServer(modelName: String? = nil) {
-        guard !isRunning else { return }
         stopServer()
-
+        
         let serverBin = Bundle.main.bundlePath + "/Contents/Resources/llama/bin/llama-server"
         guard FileManager.default.fileExists(atPath: serverBin) else {
             print("[Llama] ❌ 未找到 llama-server")
@@ -136,6 +137,12 @@ class LlamaBridge: ObservableObject {
         let messages: [Message]
         let stream: Bool
         var temperature: Double = 0.7
+        var top_k: Int? = nil
+        var top_p: Double? = nil
+        var min_p: Double? = nil
+        var repeat_penalty: Double? = nil
+        var max_tokens: Int? = nil
+        var seed: Int? = nil
         struct Message: Codable {
             let role: String
             let content: String
@@ -154,6 +161,8 @@ class LlamaBridge: ObservableObject {
 
     /// 流式聊天 — SSE token-by-token，实时推送到 UI
     func chatStream(prompt: String, system: String, temperature: Double = 0.7,
+                    topK: Int? = nil, topP: Double? = nil, minP: Double? = nil,
+                    repeatPenalty: Double? = nil, maxTokens: Int? = nil, seed: Int? = nil,
                     onToken: @escaping (String) -> Void,
                     onDone: @escaping (String?) -> Void) {
         guard isRunning else { print("[Llama] ⚠️ 未运行"); onDone(nil); return }
@@ -164,12 +173,27 @@ class LlamaBridge: ObservableObject {
         req.timeoutInterval = 180
         let body = ChatRequest(
             messages: [.init(role: "system", content: system), .init(role: "user", content: prompt)],
-            stream: true, temperature: temperature
+            stream: true, temperature: temperature,
+            top_k: topK, top_p: topP, min_p: minP,
+            repeat_penalty: repeatPenalty, max_tokens: maxTokens, seed: seed
         )
         do { req.httpBody = try JSONEncoder().encode(body) } catch { onDone(nil); return }
+        activeSession?.invalidateAndCancel()
+        activeStreamTask?.cancel()
         let del = SSEDelegate(onToken: onToken, onDone: onDone)
         let s = URLSession(configuration: .default, delegate: del, delegateQueue: nil)
-        del.task = s.dataTask(with: req); del.task?.resume()
+        del.task = s.dataTask(with: req)
+        self.activeSession = s
+        self.activeStreamTask = del.task
+        del.task?.resume()
+    }
+
+    /// Stop active streaming request
+    func stopStreaming() {
+        activeStreamTask?.cancel()
+        activeSession?.invalidateAndCancel()
+        activeStreamTask = nil
+        activeSession = nil
     }
 
     private class SSEDelegate: NSObject, URLSessionDataDelegate {
@@ -197,7 +221,10 @@ class LlamaBridge: ObservableObject {
         }
     }
 
-    func chat(prompt: String, system: String, completion: @escaping (String?) -> Void) {
+    func chat(prompt: String, system: String, temperature: Double = 0.7,
+              topK: Int? = nil, topP: Double? = nil, minP: Double? = nil,
+              repeatPenalty: Double? = nil, maxTokens: Int? = nil, seed: Int? = nil,
+              completion: @escaping (String?) -> Void) {
         guard isRunning else {
             print("[Llama] ⚠️ 服务器未运行，使用离线模式")
             completion(nil)
@@ -215,7 +242,9 @@ class LlamaBridge: ObservableObject {
                 .init(role: "system", content: system),
                 .init(role: "user", content: prompt)
             ],
-            stream: false
+            stream: false, temperature: temperature,
+            top_k: topK, top_p: topP, min_p: minP,
+            repeat_penalty: repeatPenalty, max_tokens: maxTokens, seed: seed
         )
 
         do {

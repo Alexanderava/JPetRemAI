@@ -26,11 +26,7 @@ struct JPetRemAIApp: App {
 
 class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Dock 图标
-        if let iconPath = Bundle.main.path(forResource: "AppIcon", ofType: "icns"),
-           let icon = NSImage(contentsOfFile: iconPath) {
-            NSApp.applicationIconImage = icon
-        }
+        // Dock 图标由 Info.plist CFBundleIconFile 自动加载（macOS 原生圆角遮罩）
 
         // 启动 ShimejiEE 宠物引擎（后台，秒开）
         DispatchQueue.global().async {
@@ -55,5 +51,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         JavaBridge.shared.stopEngine()
+        LlamaBridge.shared.stopServer()
+        MLXBridge.shared.stopServer()
     }
 }

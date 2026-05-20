@@ -38,7 +38,12 @@ class PetViewModel: ObservableObject {
     @Published var chatModel: String = "" {
         didSet {
             if !chatModel.isEmpty && chatModel != oldValue {
-                LlamaBridge.shared.switchModel(chatModel)
+                if chatEngine == "mlx" {
+                    let dirPath = ModelDownloadManager.mlxModelsDir + "/" + chatModel
+                    MLXBridge.shared.startServer(modelRepo: dirPath)
+                } else {
+                    LlamaBridge.shared.switchModel(chatModel)
+                }
             }
         }
     }
@@ -78,6 +83,22 @@ class PetViewModel: ObservableObject {
 """
     @Published var isAIThinking = false
     @Published var streamingToken = ""
+    
+    // ── Perf stats ──
+    var streamStartTime = Date()
+    var firstTokenTime: Date?
+    var streamTokenCount = 0
+    @Published var promptTokPerSec: Double = 0
+    @Published var genTokPerSec: Double = 0
+    @Published var peakMemMB: Int = 0
+    @Published var showPerfStats = false
+    
+    @Published var topK: Int = 40
+    @Published var topP: Double = 0.9
+    @Published var minP: Double = 0.05
+    @Published var repeatPenalty: Double = 1.1
+    @Published var maxTokens: Int = -1
+    @Published var seed: Int = -1
     @Published var temperature: Double = 0.7
     @Published var downloadManager = ModelDownloadManager.shared
 
@@ -194,14 +215,21 @@ class PetViewModel: ObservableObject {
                 self?.engineStatus = .running
             }
             .store(in: &cancellables)
+
+        NotificationCenter.default.publisher(for: .engineExited)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.engineStatus = .error
+            }
+            .store(in: &cancellables)
     }
 
     // MARK: - Computed
     var engineStatusText: String {
         switch engineStatus {
-        case .starting: return "启动中…"
-        case .running: return "运行中"
-        case .error: return "异常"
+        case .starting: return I18NManager.shared["status.engine_starting"]
+        case .running: return I18NManager.shared["status.engine_running"]
+        case .error: return I18NManager.shared["status.error"]
         }
     }
 
@@ -220,22 +248,43 @@ class PetViewModel: ObservableObject {
     }
 
     func clearChat() {
+        if isAIThinking { stopGenerating() }
         messages.removeAll()
         streamingToken = ""
-        showToast("🗑️ 对话已清空")
+        showPerfStats = false
+        showToast(I18NManager.shared["toast.chat_cleared"])
+    }
+    
+    /// 清除模型缓存 — 删除 GGUF 文件 + 清空列表
+    func clearModelCache() {
+        let modelsDir = ModelDownloadManager.modelsDir
+        let ggufFiles = (try? FileManager.default.contentsOfDirectory(atPath: modelsDir)) ?? []
+        for file in ggufFiles where file.hasSuffix(".gguf") {
+            try? FileManager.default.removeItem(atPath: modelsDir + "/" + file)
+        }
+        downloadedModels.removeAll()
+        LlamaBridge.shared.scanModels()
+        showToast(I18NManager.shared["models.clear_cache_confirm"])
     }
 
     // MARK: - 对话历史
 
     struct Conversation: Identifiable, Codable {
-        let id = UUID()
+        let id: UUID
         var title: String
         var messages: [ChatMessage]
         var date: Date
+        init(id: UUID = UUID(), title: String, messages: [ChatMessage], date: Date) {
+            self.id = id
+            self.title = title
+            self.messages = messages
+            self.date = date
+        }
     }
 
     @Published var conversations: [Conversation] = []
     @Published var showHistory = false
+    var currentConversationId: UUID? = nil
 
     private var historyFile: URL {
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
@@ -250,27 +299,44 @@ class PetViewModel: ObservableObject {
 
     func saveCurrentConversation() {
         guard !messages.isEmpty else { return }
-        let title = messages.first?.text.prefix(30).replacingOccurrences(of: "\n", with: " ") ?? "新对话"
-        let conv = Conversation(title: String(title), messages: messages, date: Date())
-        conversations.removeAll { $0.id == conv.id }
-        conversations.insert(conv, at: 0)
+        let fallback = I18NManager.shared["chat.new_chat"]
+        let title = String((messages.first?.text.prefix(30) ?? Substring(fallback)).replacingOccurrences(of: "\n", with: " "))
+        let now = Date()
+        if let cid = currentConversationId, let idx = conversations.firstIndex(where: { $0.id == cid }) {
+            conversations[idx].title = title
+            conversations[idx].messages = messages
+            conversations[idx].date = now
+        } else {
+            let conv = Conversation(title: title, messages: messages, date: now)
+            currentConversationId = conv.id
+            conversations.removeAll { $0.id == conv.id }
+            conversations.insert(conv, at: 0)
+        }
         persistConversations()
     }
 
     func loadConversation(_ conv: Conversation) {
+        if isAIThinking { stopGenerating() }
+        saveCurrentConversation()
+        currentConversationId = conv.id
         messages = conv.messages
+        showPerfStats = false
         showHistory = false
     }
 
     func deleteConversation(_ conv: Conversation) {
+        if currentConversationId == conv.id { currentConversationId = nil }
         conversations.removeAll { $0.id == conv.id }
         persistConversations()
     }
 
     func newConversation() {
+        if isAIThinking { stopGenerating() }
         saveCurrentConversation()
+        currentConversationId = nil
         messages.removeAll()
         streamingToken = ""
+        showPerfStats = false
         showHistory = false
     }
 
@@ -291,14 +357,14 @@ class PetViewModel: ObservableObject {
 
         // 检查引擎就绪
         if !JavaBridge.shared.engineReady {
-            showToast("⏳ 引擎启动中，请稍候…")
+            showToast(I18NManager.shared["toast.engine_starting"])
             return
         }
 
         let cmd = "summon:\(name)"
         print("[Summon] \(cmd)")
         guard let resp = JavaBridge.shared.send(cmd) else {
-            showToast("❌ 召唤失败：引擎无响应")
+            showToast(I18NManager.shared["toast.summon_failed_no_response"])
             return
         }
 
@@ -306,17 +372,17 @@ class PetViewModel: ObservableObject {
             characters[idx].isActive = true
             characters[idx].summonedCount += 1
             activePetName = name
-            showToast("✨ \(name) 已召唤到桌面")
+            showToast(I18NManager.shared["toast.summon_success"].replacingOccurrences(of: "{name}", with: name))
             Haptic.success()
         } else {
-            showToast("❌ 召唤失败：\(resp)")
+            showToast(I18NManager.shared["toast.summon_failed"].replacingOccurrences(of: "{info}", with: resp))
         }
     }
 
     func summonRandomPet() {
         let inactive = characters.filter { !$0.isActive }
         guard let random = inactive.randomElement() else {
-            showToast("🎉 所有角色均已激活！")
+            showToast(I18NManager.shared["toast.all_active"])
             return
         }
         summonPet(random.name)
@@ -325,60 +391,159 @@ class PetViewModel: ObservableObject {
     func summonAllPets() {
         let all = characters
         guard !all.isEmpty else { return }
-        for char in all {
-            summonPet(char.name)
-            usleep(300_000)
+        DispatchQueue.global().async {
+            for char in all {
+                DispatchQueue.main.sync { self.summonPet(char.name) }
+                usleep(300_000)
+            }
         }
     }
 
     func dismissPet(_ name: String) {
         guard let idx = characters.firstIndex(where: { $0.name == name }) else { return }
         characters[idx].isActive = false
-        showToast("\(name) 已标记返回")
+        if JavaBridge.shared.engineReady {
+            if let resp = JavaBridge.shared.send("dismiss:\(name)"), resp.hasPrefix("OK") {
+                showToast(I18NManager.shared["toast.dismissed"].replacingOccurrences(of: "{name}", with: name))
+            } else {
+                showToast(I18NManager.shared["toast.marked_return"].replacingOccurrences(of: "{name}", with: name))
+            }
+        } else {
+            showToast(I18NManager.shared["toast.marked_return"].replacingOccurrences(of: "{name}", with: name))
+        }
     }
 
     func dismissAllPets() {
         if !JavaBridge.shared.engineReady {
-            showToast("⏳ 引擎未就绪")
+            showToast(I18NManager.shared["toast.engine_not_ready"])
             return
         }
         let resp = JavaBridge.shared.send("dismissall")
         for i in characters.indices { characters[i].isActive = false }
         if let r = resp, r.hasPrefix("OK") {
-            showToast("所有角色已遣散")
+            showToast(I18NManager.shared["toast.all_dismissed"])
         } else {
-            showToast("角色已清除（引擎响应: \(resp ?? "无")）")
+            showToast(I18NManager.shared["toast.cleared_response"].replacingOccurrences(of: "{info}", with: resp ?? I18NManager.shared["ui.none"]))
         }
     }
 
 
-    /// 发送 AI 消息 → LlamaBridge
-    func sendMessage(_ text: String) {
+    /// 发送 AI 消息 → LlamaBridge / MLXBridge
+    func sendMessage(_ text: String, reasoning: Bool = false) {
         messages.append(ChatMessage(text: text, isUser: true))
         isAIThinking = true
-        let systemPrompt = self.systemPrompt
+        streamingToken = ""
+        generationStopped = false
+        currentGenId += 1
+        let genId = currentGenId
+        streamStartTime = Date()
+        firstTokenTime = nil
+        streamTokenCount = 0
+        promptTokPerSec = 0
+        genTokPerSec = 0
+        peakMemMB = 0
+        showPerfStats = false
+        
+        // Inject reasoning instruction into system prompt if enabled
+        var systemPrompt = self.systemPrompt
+        if reasoning {
+            systemPrompt = self.systemPrompt + I18NManager.shared["chat.reasoning_prompt"]
+        }
         
         if chatEngine == "mlx" {
-            MLXBridge.shared.chat(prompt: text, system: systemPrompt) { [weak self] reply in
+            MLXBridge.shared.chat(prompt: text, system: systemPrompt,
+                temperature: temperature,
+                topK: topK, topP: topP, minP: minP,
+                repeatPenalty: repeatPenalty, maxTokens: maxTokens, seed: seed
+            ) { [weak self] reply in
                 DispatchQueue.main.async {
-                    guard let self = self else { return }
+                    guard let self = self, self.currentGenId == genId else { return }
                     self.isAIThinking = false
-                    if let reply = reply, !reply.isEmpty {
+                    if !self.generationStopped, let reply = reply, !reply.isEmpty {
                         self.messages.append(ChatMessage(text: reply, isUser: false))
                     }
+                    self.streamingToken = ""
+                    self.finalizePerfStats()
+                    self.saveCurrentConversation()
                 }
             }
         } else {
-            LlamaBridge.shared.chat(prompt: text, system: systemPrompt) { [weak self] reply in
-            DispatchQueue.main.async {
-                guard let self = self else { return }
-                self.isAIThinking = false
-                if let reply = reply, !reply.isEmpty {
-                    self.messages.append(ChatMessage(text: reply, isUser: false))
+            LlamaBridge.shared.chatStream(prompt: text, system: systemPrompt,
+                temperature: temperature,
+                topK: topK, topP: topP, minP: minP,
+                repeatPenalty: repeatPenalty, maxTokens: maxTokens, seed: seed,
+                onToken: { [weak self] token in
+                    DispatchQueue.main.async {
+                        guard self?.currentGenId == genId else { return }
+                        self?.streamingToken += token
+                        if self?.firstTokenTime == nil { self?.firstTokenTime = Date() }
+                        self?.streamTokenCount += 1
+                    }
+                },
+                onDone: { [weak self] reply in
+                    DispatchQueue.main.async {
+                        guard let self = self, self.currentGenId == genId else { return }
+                        self.isAIThinking = false
+                        if !self.generationStopped, let reply = reply, !reply.isEmpty {
+                            self.messages.append(ChatMessage(text: reply, isUser: false))
+                        }
+                        self.streamingToken = ""
+                        self.finalizePerfStats()
+                        self.saveCurrentConversation()
+                    }
+                }
+            )
+        }
+    }
+    
+    private var generationStopped = false
+    private var currentGenId = 0
+    
+    func stopGenerating() {
+        generationStopped = true
+        LlamaBridge.shared.stopStreaming()
+        MLXBridge.shared.stopChat()
+        isAIThinking = false
+        if !streamingToken.isEmpty {
+            messages.append(ChatMessage(text: streamingToken, isUser: false))
+        }
+        streamingToken = ""
+        saveCurrentConversation()
+    }
+    
+    // MARK: - Perf Stats
+    
+    private func finalizePerfStats() {
+        defer { showPerfStats = true }
+        let lastUserMsg = messages.last(where: { $0.isUser })?.text ?? ""
+        let promptTokCount = max(1.0, Double(lastUserMsg.utf8.count) / 4.0)
+        if let firstTime = firstTokenTime, streamTokenCount > 0 {
+            let promptElapsed = firstTime.timeIntervalSince(streamStartTime)
+            promptTokPerSec = promptElapsed > 0.01 ? promptTokCount / promptElapsed : 0
+            let genElapsed = Date().timeIntervalSince(firstTime)
+            genTokPerSec = genElapsed > 0.01 ? Double(streamTokenCount) / genElapsed : 0
+        }
+        if chatEngine != "mlx" {
+            let pid = LlamaBridge.shared.serverPID
+            if pid > 0 {
+                DispatchQueue.global().async { [weak self] in
+                    let mb = Self.queryPeakMem(pid: pid)
+                    DispatchQueue.main.async { self?.peakMemMB = mb }
                 }
             }
         }
     }
+    
+    static func queryPeakMem(pid: Int32) -> Int {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/bin/ps")
+        task.arguments = ["-o", "rss=", "-p", "\(pid)"]
+        let pipe = Pipe(); task.standardOutput = pipe
+        try? task.run()
+        task.waitUntilExit()
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        let str = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "0"
+        return (Int(str) ?? 0) / 1024
     }
     func downloadModel(_ name: String, repo: String = "", opt: Any? = nil, fileName: String = "", mmprojRepo: String = "", mmprojFile: String = "") {
         let safeRepo = repo.isEmpty ? (name.replacingOccurrences(of: " ", with: "-") + "/" + name.replacingOccurrences(of: " ", with: "-") + "-GGUF") : repo
@@ -394,22 +559,25 @@ class PetViewModel: ObservableObject {
             dlFileName = fileName.isEmpty ? (name.replacingOccurrences(of: " ", with: "-")) + "-q4_k_m.gguf" : fileName
         }
         
-        guard let url = ModelDownloadManager.hfURL(repo: safeRepo, file: dlFileName) else {
-            showToast("❌ URL 构造失败")
+        // 构造多镜像 URL 列表
+        let urls = ModelDownloadManager.hfURLs(repo: safeRepo, file: dlFileName)
+        guard !urls.isEmpty else {
+            showToast(I18NManager.shared["toast.url_failed"])
             return
         }
-        _ = downloadManager.startDownload(modelName: name, url: url, quantLabel: label, destFileName: dlFileName)
-        showToast("📥 开始下载 \(name) (\(label))")
-        print("[Download] \(name) \(label) → \(url.absoluteString)")
+        _ = downloadManager.startDownloadMultiMirror(modelName: name, urls: urls, quantLabel: label, destFileName: dlFileName)
+        showToast(I18NManager.shared["toast.download_start"]
+            .replacingOccurrences(of: "{name}", with: name)
+            .replacingOccurrences(of: "{label}", with: label))
+        print("[Download] \(name) \(label) → 镜像链: \(urls.compactMap { $0.host }.joined(separator: " → "))")
         
-        // Also download mmproj for multimodal models
+        // 同时下载 mmproj 视觉投影文件
         if !mmprojRepo.isEmpty && !mmprojFile.isEmpty {
-            if let mmURL = ModelDownloadManager.hfURL(repo: mmprojRepo, file: mmprojFile) {
-                let mmFileName = (opt as? HFList.QuantOption)?.label == nil ? mmprojFile : mmprojFile
-                _ = downloadManager.startDownload(modelName: name + " (mmproj)", url: mmURL, quantLabel: "mmproj", destFileName: mmFileName)
-                showToast("📥 同时下载 \(name) 视觉投影文件")
-                print("[Download] \(name) mmproj → \(mmURL.absoluteString)")
-            }
+            let mmURLs = ModelDownloadManager.hfURLs(repo: mmprojRepo, file: mmprojFile)
+            guard !mmURLs.isEmpty else { return }
+            _ = downloadManager.startDownloadMultiMirror(modelName: name + " (mmproj)", urls: mmURLs, quantLabel: "mmproj", destFileName: mmprojFile)
+            showToast(I18NManager.shared["toast.download_mmproj"].replacingOccurrences(of: "{name}", with: name))
+            print("[Download] \(name) mmproj → 镜像链: \(mmURLs.compactMap { $0.host }.joined(separator: " → "))")
         }
     }
 
@@ -440,7 +608,7 @@ class PetViewModel: ObservableObject {
     }
 
     func refreshModels() {
-        JavaBridge.shared.sendCommand("models:list")
+        _ = JavaBridge.shared.send("models:list")
     }
 
 
