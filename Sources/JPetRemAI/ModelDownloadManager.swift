@@ -6,6 +6,8 @@ import Combine
 
 class ModelDownloadManager: ObservableObject {
     static let shared = ModelDownloadManager()
+    private var activePythonProcess: Process?
+    private let pythonLock = NSLock()
 
     struct DownloadTask: Identifiable {
         let id = UUID()
@@ -433,6 +435,7 @@ except Exception as e:
 """
             
             let proc = Process()
+            self.activePythonProcess = proc
             proc.executableURL = URL(fileURLWithPath: python)
             proc.arguments = ["-c", script]
             
@@ -468,6 +471,7 @@ except Exception as e:
             
             do {
                 try proc.run()
+                self.activePythonProcess = nil
                 proc.waitUntilExit()
                 
                 let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
@@ -485,9 +489,28 @@ except Exception as e:
                     DispatchQueue.main.async { completion(false, output.isEmpty ? I18NManager.shared["download.snapshot_failed"] : output) }
                 }
             } catch {
+                self.activePythonProcess = nil
                 DispatchQueue.main.async { completion(false, I18NManager.shared["download.python_failed"].replacingOccurrences(of: "{error}", with: error.localizedDescription)) }
             }
         }
+    }
+    
+    /// 终止所有正在进行的下载（App 退出时调用）
+    func cancelAllDownloads() {
+        // 1. 终止 URLSession 下载
+        for (id, var task) in downloads where task.sessionTask != nil {
+            task.sessionTask?.cancel()
+            task.status = .cancelled
+            downloads[id] = task
+        }
+        
+        // 2. 终止 Python MLX 下载进程
+        pythonLock.lock()
+        if let proc = activePythonProcess, proc.isRunning {
+            proc.terminate()
+            activePythonProcess = nil
+        }
+        pythonLock.unlock()
     }
     
     /// 解析 tqdm 进度条百分比: "Fetching 11 files: 45%|█..." → 45

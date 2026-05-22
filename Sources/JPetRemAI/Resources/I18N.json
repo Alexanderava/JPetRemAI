@@ -3028,5 +3028,15 @@
     "de-DE": "{label} ({kind}) herunterladen",
     "fr-FR": "Télécharger {label} ({kind})",
     "es-ES": "Descargar {label} ({kind})"
+  },
+  "download.cancel_all_desc": {
+    "zh-CN": "终止所有活跃下载",
+    "zh-TW": "終止所有活躍下載",
+    "ja-JP": "すべてのダウンロードを停止",
+    "en-US": "Cancel all active downloads",
+    "ko-KR": "모든 활성 다운로드 취소",
+    "de-DE": "Alle aktiven Downloads abbrechen",
+    "fr-FR": "Annuler tous les téléchargements actifs",
+    "es-ES": "Cancelar todas las descargas activas"
   }
 }

@@ -50,6 +50,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        ModelDownloadManager.shared.cancelAllDownloads()
         JavaBridge.shared.stopEngine()
         LlamaBridge.shared.stopServer()
         MLXBridge.shared.stopServer()
