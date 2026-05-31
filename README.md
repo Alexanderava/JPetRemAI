@@ -7,6 +7,8 @@
 ![Java](https://img.shields.io/badge/Java-17-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
 <img width="880" height="672" alt="QQ_1780004174083" src="https://github.com/user-attachments/assets/f5048787-74a6-4d7c-8bf1-103f9ba75c06" />
+<img width="1083" height="923" alt="D0667D9CBA14A7FDFB145A6DC6A5C045" src="https://github.com/user-attachments/assets/c17a4a86-74fd-46d6-8a1f-ecfb5b389c31" />
+
 
 [日本語](./README_ja.md) | [中文](./README_zh.md)
 
