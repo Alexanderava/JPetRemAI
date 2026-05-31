@@ -6,6 +6,7 @@
 ![Swift](https://img.shields.io/badge/Swift-5.x-FA7343)
 ![Java](https://img.shields.io/badge/Java-17-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
+<img width="880" height="672" alt="QQ_1780004174083" src="https://github.com/user-attachments/assets/f5048787-74a6-4d7c-8bf1-103f9ba75c06" />
 
 [日本語](./README_ja.md) | [中文](./README_zh.md)
 
