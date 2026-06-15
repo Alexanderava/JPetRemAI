@@ -10,7 +10,7 @@ OUT="$SCRIPT_DIR/output"
 ENGINE="$SCRIPT_DIR/engine"
 APP_NAME="JPetRemAI"
 BUNDLE_ID="com.jpetrem.app.v6"
-VERSION="6.0.1"
+VERSION="6.0.2"
 APP_BUNDLE="$OUT/$APP_NAME.app"
 
 echo "╔══════════════════════════════════════════════════════╗"

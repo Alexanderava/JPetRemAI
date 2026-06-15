@@ -38,10 +38,14 @@ struct ContentView: View {
             ToolbarItem(placement: .navigation) {
                 Button(action: { withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) { sideCollapse.toggle() } }) {
                     Image(systemName: sideCollapse ? "sidebar.right" : "sidebar.left")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.secondary)
+                        .frame(width: 34, height: 34)
                 }
                 .buttonStyle(.plain)
+                .background(Circle().fill(.ultraThinMaterial))
+                .overlay(Circle().strokeBorder(.white.opacity(0.15), lineWidth: 0.5))
+                .clipShape(Circle())
                 .help(sideCollapse ? i18n["ui.show_sidebar"] : i18n["ui.hide_sidebar"])
             }
         }
@@ -60,76 +64,49 @@ struct ContentView: View {
 
     // ── Sidebar ──
     private var sidebar: some View {
-        VStack(spacing: 0) {
-            avatarSect.padding(.top, 20).padding(.bottom, 6)
-            Divider().overlay(.primary.opacity(0.08)).padding(.horizontal, 10)
-            navList.padding(.top, 6)
-            Spacer()
-            bottomSect.padding(.horizontal, 10).padding(.bottom, 12)
+        ZStack(alignment: .topLeading) {
+            VStack(spacing: 0) {
+                avatarSect.padding(.top, 20).padding(.bottom, 6)
+                Divider().overlay(.primary.opacity(0.08)).padding(.horizontal, 10)
+                navList.padding(.top, 6)
+                Spacer()
+                bottomSect.padding(.horizontal, 10).padding(.bottom, 12)
+            }
+            .frame(width: 240)
+
+            // 红绿灯玻璃圆形
+            Circle()
+                .fill(.ultraThinMaterial)
+                .frame(width: 36, height: 36)
+                .overlay(Circle().strokeBorder(.white.opacity(0.15), lineWidth: 0.5))
+                .offset(x: 10, y: 8)
         }
-        .frame(width: 240)
-        // 折射光线
-        .background(
-            RoundedRectangle(cr: 20)
-                .fill(LinearGradient(
-                    colors: [
-                        .white.opacity(0.06),
-                        .clear,
-                        .white.opacity(0.04),
-                        .purple.opacity(0.04),
-                        .blue.opacity(0.03),
-                    ],
-                    startPoint: .topLeading, endPoint: .bottomTrailing))
-        )
-        // 镜面折射条纹
-        .background(
-            RoundedRectangle(cr: 20)
-                .fill(LinearGradient(
-                    colors: [.white.opacity(0.1), .clear, .white.opacity(0.04)],
-                    startPoint: UnitPoint(x: 0.15, y: 0), endPoint: UnitPoint(x: 0.35, y: 1)))
-        )
-        // 高贵边缘：外层白金渐变
-        .overlay(
-            RoundedRectangle(cr: 20)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            .white.opacity(0.3),
-                            .white.opacity(0.08),
-                            .white.opacity(0.04),
-                            .white.opacity(0.12),
-                        ],
-                        startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 0.6)
-        )
-        // 内层金边
-        .overlay(
-            RoundedRectangle(cr: 20)
-                .inset(by: 0.5)
-                .strokeBorder(.white.opacity(0.06), lineWidth: 0.3)
-        )
-        // 投影保持层次
-        .shadow(color: .purple.opacity(0.03), radius: 30, x: 0, y: 8)
-        .shadow(color: .black.opacity(0.04), radius: 6, x: 3, y: 1)
+        .background(.ultraThinMaterial)
+        .overlay(RoundedRectangle(cr: 20).strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
         .clipShape(RoundedRectangle(cr: 20))
+        .shadow(color: .black.opacity(0.08), radius: 16, y: 4)
         .padding(.leading, 10).padding(.vertical, 10)
     }
 
     private var avatarSect: some View {
         VStack(spacing: 8) {
-            ZStack {
-                Circle().fill(.purple.opacity(0.25)).frame(width: 54, height: 54).blur(radius: 6)
-                if let img = avatarImage {
-                    Image(nsImage: img)
-                        .resizable().aspectRatio(contentMode: .fill)
-                        .frame(width: 48, height: 48)
-                        .clipShape(Circle())
-                        .overlay(Circle().strokeBorder(.white.opacity(0.25), lineWidth: 0.5))
-                } else {
-                    Circle().fill(.ultraThinMaterial).frame(width: 48, height: 48)
-                        .overlay(Circle().strokeBorder(.white.opacity(0.2), lineWidth: 0.5))
-                    Image(systemName: "sparkles").font(.system(size: 20))
-                        .foregroundStyle(LinearGradient(colors: [.purple,.pink], startPoint: .topLeading, endPoint: .bottomTrailing))
+            TimelineView(.animation) { timeline in
+                ZStack {
+                    let t = timeline.date.timeIntervalSinceReferenceDate
+                    Circle().fill(.purple.opacity(0.2 + sin(t * 2.5) * 0.08))
+                        .frame(width: 54, height: 54).blur(radius: 8)
+                    if let img = avatarImage {
+                        Image(nsImage: img)
+                            .resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: 48, height: 48)
+                            .clipShape(Circle())
+                            .overlay(Circle().strokeBorder(.white.opacity(0.25), lineWidth: 0.5))
+                    } else {
+                        Circle().fill(.ultraThinMaterial).frame(width: 48, height: 48)
+                            .overlay(Circle().strokeBorder(.white.opacity(0.2), lineWidth: 0.5))
+                        Image(systemName: "sparkles").font(.system(size: 20))
+                            .foregroundStyle(.purple)
+                    }
                 }
             }
             VStack(spacing: 1) {
@@ -173,15 +150,21 @@ struct ContentView: View {
                 Text(vm.engineStatusText).font(.system(size: 9.5, design: .rounded)).foregroundStyle(.tertiary)
                 Spacer()
                 Button(action: { withAnimation { sideCollapse.toggle() } }) {
-                    Image(systemName: "sidebar.left").font(.system(size: 9.5)).foregroundStyle(.secondary)
-                }.buttonStyle(.plain)
+                    Image(systemName: "sidebar.left").font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)
+                        .frame(width: 24, height: 24)
+                }
+                .buttonStyle(.plain)
+                .background(Circle().fill(.ultraThinMaterial))
+                .overlay(Circle().strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
+                .clipShape(Circle())
             }
             Button(action: { vm.summonAllPets() }) {
                 HStack(spacing: 4) { Image(systemName: "sparkles"); Text(i18n["pets.summon_all"]) }
                     .font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(.white)
                     .padding(.vertical, 7).frame(maxWidth: .infinity)
-                    .background(LinearGradient(colors: [.purple, .pink.opacity(0.85)], startPoint: .leading, endPoint: .trailing))
-                    .clipShape(RoundedRectangle(cr: 8))
+                    .background(.purple)
+                    .clipShape(RoundedRectangle(cr: 10))
+                    .overlay(RoundedRectangle(cr: 10).strokeBorder(.white.opacity(0.15), lineWidth: 0.5))
             }.buttonStyle(.plain)
         }
     }
@@ -189,7 +172,12 @@ struct ContentView: View {
     // ── Main Content ──
     private var main: some View {
         ZStack {
-            RoundedRectangle(cr: 16).fill(.ultraThinMaterial.opacity(0.4)).padding(5)
+            RoundedRectangle(cr: 16)
+                .fill(.ultraThinMaterial.opacity(0.5))
+                .padding(5)
+            RoundedRectangle(cr: 16)
+                .strokeBorder(.white.opacity(0.08), lineWidth: 0.5)
+                .padding(5)
             Group {
                 switch vm.selectedTab {
                 case .characters: CharsView()
@@ -199,6 +187,7 @@ struct ContentView: View {
                 case .settings: SettingsView()
                 }
             }.padding(12)
+                .clipShape(RoundedRectangle(cr: 14))
         }
     }
 
@@ -210,7 +199,7 @@ struct ContentView: View {
                         .overlay(Circle().strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
                         .shadow(color: .black.opacity(0.12), radius: 12, y: 2)
                     Image(systemName: "plus").font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(LinearGradient(colors: [.purple,.pink], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .foregroundStyle(.purple)
                 }
             }.buttonStyle(.plain).help(i18n["pets.random_summon"])
             .padding(.trailing, 18).padding(.bottom, 18)
@@ -221,12 +210,17 @@ struct ContentView: View {
         Group {
             if vm.showSummonToast, let msg = vm.summonToast {
                 VStack { Spacer()
-                    Text(msg).font(.system(size: 12.5, weight: .medium, design: .rounded)).foregroundStyle(.white)
-                        .padding(.horizontal, 18).padding(.vertical, 9)
-                        .background(RoundedRectangle(cr: 12).fill(.black.opacity(0.5)).background(.ultraThinMaterial))
-                        .overlay(RoundedRectangle(cr: 12).strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
-                        .padding(.bottom, 50)
-                }.transition(.move(edge: .bottom).combined(with: .opacity))
+                    HStack(spacing: 8) {
+                        Image(systemName: "sparkles").font(.system(size: 11, weight: .medium)).foregroundStyle(.purple)
+                        Text(msg).font(.system(size: 12, weight: .medium, design: .rounded)).foregroundStyle(.primary)
+                    }
+                    .padding(.horizontal, 18).padding(.vertical, 11)
+                    .background(.ultraThinMaterial)
+                    .overlay(RoundedRectangle(cr: 14).strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
+                    .clipShape(RoundedRectangle(cr: 14))
+                    .shadow(color: .purple.opacity(0.06), radius: 16, y: 6)
+                    .padding(.bottom, 50)
+                }.transition(.move(edge: .bottom).combined(with: .opacity).combined(with: .scale(scale: 0.9)))
             }
         }
     }
@@ -236,83 +230,19 @@ struct ContentView: View {
 extension View {
     func glassPanel(radius: CGFloat) -> some View {
         self
-            .background(GlassBackground(radius: radius))
-            // 液态颜色注入：紫色/粉色环境光渗透
-            .background(
-                RoundedRectangle(cr: radius)
-                    .fill(LinearGradient(
-                        colors: [.purple.opacity(0.03), .pink.opacity(0.02)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing))
-            )
-            // 顶部镜面高光
-            .background(
-                RoundedRectangle(cr: radius)
-                    .fill(LinearGradient(
-                        colors: [.white.opacity(0.18), .white.opacity(0.03), .clear],
-                        startPoint: .top, endPoint: .center))
-            )
-            // 液态边缘：外高光 + 内阴影
-            .overlay(
-                RoundedRectangle(cr: radius)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                .white.opacity(0.22),   // 左上角镜面反射
-                                .white.opacity(0.12),
-                                .white.opacity(0.06),   // 右下角淡出
-                                .black.opacity(0.03),
-                            ],
-                            startPoint: .topLeading, endPoint: .bottomTrailing),
-                        lineWidth: 0.7)
-            )
-            // 内边框第二层：反向渐变增加深度
-            .overlay(
-                RoundedRectangle(cr: radius)
-                    .inset(by: 0.5)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [.clear, .white.opacity(0.08), .white.opacity(0.18)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing),
-                        lineWidth: 0.4)
-            )
+            .background(.ultraThinMaterial)
+            .overlay(RoundedRectangle(cr: radius).strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
             .clipShape(RoundedRectangle(cr: radius))
-            .shadow(color: .purple.opacity(0.04), radius: 28, x: 0, y: 10)
-            .shadow(color: .black.opacity(0.06), radius: 8, x: 4, y: 2)
-        .clipShape(RoundedRectangle(cr: radius))
-        .shadow(color: .black.opacity(0.05), radius: 16, x: 3, y: 0)
+            .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
     }
 }
 
-// ── macOS 26 Liquid Glass Effect ──
-struct GlassBackground: NSViewRepresentable {
-    let radius: CGFloat
-    
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let v = NSVisualEffectView()
-        // macOS 26 最强液态：菜单级毛玻璃 + 颜色注入
-        v.material = .sidebar
-        v.blendingMode = .behindWindow
-        v.state = .active
-        v.isEmphasized = true
-        v.appearance = NSAppearance(named: .aqua)
-        v.wantsLayer = true
-        v.layer?.cornerRadius = radius
-        v.layer?.masksToBounds = true
-        v.alphaValue = 0.7
-        return v
-    }
-    
-    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
-        nsView.layer?.cornerRadius = radius
-    }
-}
 
-// ── Nav ──
-struct NavItem: Identifiable {
-    let id = UUID(); let icon: String; let title: String; let tab: PetViewModel.Tab
-}
+// MARK: - ═══════════════════════════════════════════════════════
+// MARK:  角色管理
+// MARK: ═══════════════════════════════════════════════════════
 
-struct NavRow: View {
+struct CharsView: View {
     @EnvironmentObject var i18n: I18NManager
     private var navItems: [NavItem] {
         [
@@ -323,35 +253,6 @@ struct NavRow: View {
             NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
         ]
     }
-
-    let item: NavItem; let s: PetViewModel.Tab; let action: () -> Void
-    var sel: Bool { s == item.tab }
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Image(systemName: sel ? "\(item.icon.replacingOccurrences(of: ".fill", with: ""))" : item.icon)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(sel ? .white : .primary.opacity(0.6)).frame(width: 20)
-                Text(item.title)
-                    .font(.system(size: 12, weight: sel ? .semibold : .medium, design: .rounded))
-                    .foregroundStyle(sel ? .white : .primary.opacity(0.8))
-                Spacer()
-                if sel { Circle().fill(.white.opacity(0.8)).frame(width: 4, height: 4) }
-            }
-            .padding(.horizontal, 9).padding(.vertical, 7)
-            .background(sel ? AnyShapeStyle(LinearGradient(colors: [.purple.opacity(0.82),.pink.opacity(0.65)], startPoint: .leading, endPoint: .trailing)) : AnyShapeStyle(.clear))
-            .clipShape(RoundedRectangle(cr: 8))
-            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: sel)
-        }.buttonStyle(.plain)
-    }
-}
-
-// MARK: - ═══════════════════════════════════════════════════════
-// MARK:  角色管理
-// MARK: ═══════════════════════════════════════════════════════
-
-struct CharsView: View {
-    @EnvironmentObject var i18n: I18NManager
 
     @EnvironmentObject var vm: PetViewModel
     let cols = [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())]
@@ -390,6 +291,7 @@ struct CharCard: View {
     let c: PetViewModel.Character
     @EnvironmentObject var vm: PetViewModel
     @State private var iconImg: NSImage? = nil
+    @State private var isHovering = false
 
     var body: some View {
         VStack(spacing: 6) {
@@ -402,13 +304,10 @@ struct CharCard: View {
                 } else {
                     RoundedRectangle(cr: 14).fill(.ultraThinMaterial).frame(width: 56, height: 56)
                     Image(systemName: "person.crop.square.fill").font(.system(size: 22))
-                        .foregroundStyle(LinearGradient(colors: [.purple,.pink],
-                            startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .foregroundStyle(.purple)
                 }
                 if c.isActive {
-                    RoundedRectangle(cr: 14).strokeBorder(
-                        LinearGradient(colors: [.purple.opacity(0.6), .pink.opacity(0.4), .clear],
-                            startPoint: .top, endPoint: .bottom), lineWidth: 2)
+                    RoundedRectangle(cr: 14).strokeBorder(.purple.opacity(0.5), lineWidth: 2)
                 }
             }
             .shadow(color: .purple.opacity(c.isActive ? 0.25 : 0), radius: 8)
@@ -422,9 +321,8 @@ struct CharCard: View {
                         Text(c.isActive ? "\(c.summonedCount)" : i18n["pets.summon"]).font(.system(size: 9, weight: .bold, design: .rounded))
                     }
                     .foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(Capsule().fill(
-                        LinearGradient(colors: [.purple, .pink.opacity(0.85)],
-                            startPoint: .leading, endPoint: .trailing)))
+                    .background(Capsule().fill(.purple))
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.15), lineWidth: 0.5))
                 }.buttonStyle(.plain)
 
                 if c.isActive {
@@ -440,6 +338,9 @@ struct CharCard: View {
         .padding(8)
         .background(RoundedRectangle(cr: 14).fill(.ultraThinMaterial.opacity(0.4))
             .overlay(RoundedRectangle(cr: 14).strokeBorder(.white.opacity(0.06), lineWidth: 0.5)))
+        .scaleEffect(isHovering ? 1.05 : 1.0)
+        .animation(.easeOut(duration: 0.2), value: isHovering)
+        .onHover { isHovering = $0 }
         .onAppear { loadIcon() }
         .onChange(of: c.iconPath) { _, _ in loadIcon() }
     }
@@ -742,20 +643,19 @@ struct ChatView: View {
                     if vm.isAIThinking {
                         Button(action: { vm.stopGenerating() }) {
                             Circle()
-                                .fill(AnyShapeStyle(LinearGradient(
-                                    colors: [.red, .orange], startPoint: .topLeading, endPoint: .bottomTrailing)))
+                                .fill(.ultraThinMaterial)
                                 .frame(width: 30, height: 30)
+                                .overlay(Circle().strokeBorder(.red.opacity(0.3), lineWidth: 0.5))
                                 .overlay(Image(systemName: "stop.fill")
                                     .font(.system(size: 10, weight: .bold))
-                                    .foregroundStyle(.white))
+                                    .foregroundStyle(.red))
                         }
                         .buttonStyle(.plain)
                         .keyboardShortcut(.escape, modifiers: [])
                     } else {
                         Button(action: send) {
                             Circle()
-                                .fill(t.isEmpty && attachedFiles.isEmpty ? AnyShapeStyle(.clear) : AnyShapeStyle(LinearGradient(
-                                    colors: reasoningEnabled ? [.orange, .purple] : [.purple, .pink], startPoint: .topLeading, endPoint: .bottomTrailing)))
+                                .fill(t.isEmpty && attachedFiles.isEmpty ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(.purple))
                                 .frame(width: 30, height: 30)
                                 .overlay(Image(systemName: reasoningEnabled ? "brain.head.profile" : "arrow.up")
                                     .font(.system(size: 10, weight: .bold))
@@ -1070,8 +970,8 @@ struct ChatBubble: View {
                     )
                     .padding(.horizontal, 6)
                     .padding(.vertical, 4)
-                    .background(RoundedRectangle(cr: 8).fill(Color.orange.opacity(0.05)))
-                    .overlay(RoundedRectangle(cr: 8).strokeBorder(Color.orange.opacity(0.15), lineWidth: 0.5))
+                    .background(RoundedRectangle(cr: 8).fill(.ultraThinMaterial.opacity(0.5)))
+                    .overlay(RoundedRectangle(cr: 8).strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
                 }
                 
                 // ── 回答内容 ──
@@ -1088,8 +988,13 @@ struct ChatBubble: View {
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(
                     m.isUser
-                        ? AnyShapeStyle(LinearGradient(colors: [.purple.opacity(0.82), .pink.opacity(0.65)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        ? AnyShapeStyle(.purple)
                         : AnyShapeStyle(.ultraThinMaterial)
+                )
+                .overlay(
+                    m.isUser
+                        ? RoundedRectangle(cr: 14).strokeBorder(.white.opacity(0.15), lineWidth: 0.5)
+                        : RoundedRectangle(cr: 14).strokeBorder(.white.opacity(0.08), lineWidth: 0.5)
                 )
                 .clipShape(RoundedRectangle(cr: 14))
 
@@ -1240,7 +1145,7 @@ struct CodeSegment: View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
                 } label: {
                     HStack(spacing: 3) { Image(systemName: copied ? "checkmark" : "doc.on.doc").font(.system(size: 9)); Text(copied ? i18n["chat.copied"] : i18n["chat.copy_code"]).font(.system(size: 9)) }
-                        .padding(.horizontal, 12).padding(.vertical, 2).background(Capsule().fill(.primary.opacity(0.08))).foregroundStyle(.secondary)
+                        .padding(.horizontal, 12).padding(.vertical, 2).background(Capsule().fill(.ultraThinMaterial.opacity(0.4))).foregroundStyle(.secondary)
                 }.buttonStyle(.plain)
                 Button {
                     let ext = langToExt(language)
@@ -1248,7 +1153,7 @@ struct CodeSegment: View {
                     panel.begin { resp in if resp == .OK, let url = panel.url { try? code.write(to: url, atomically: true, encoding: .utf8) } }
                 } label: {
                     HStack(spacing: 3) { Image(systemName: "arrow.down.circle").font(.system(size: 9)); Text(i18n["ui.download"]).font(.system(size: 9)) }
-                        .padding(.horizontal, 12).padding(.vertical, 2).background(Capsule().fill(.primary.opacity(0.08))).foregroundStyle(.secondary)
+                        .padding(.horizontal, 12).padding(.vertical, 2).background(Capsule().fill(.ultraThinMaterial.opacity(0.4))).foregroundStyle(.secondary)
                 }.buttonStyle(.plain)
             }.padding(.horizontal, 10).padding(.vertical, 5).background(.primary.opacity(0.04))
             Divider().overlay(.primary.opacity(0.06))
@@ -1288,15 +1193,7 @@ struct CodeSegment: View {
 
 struct ModelManagerView: View {
     @EnvironmentObject var i18n: I18NManager
-    private var navItems: [NavItem] {
-        [
-            NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "bubble.left.and.bubble.right.fill", title: i18n["sidebar.chat"], tab: .chat),
-            NavItem(icon: "cpu.fill", title: i18n["sidebar.models"], tab: .models),
-            NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
-        ]
-    }
+
 
     @EnvironmentObject var vm: PetViewModel
     @State private var s = ""
@@ -1309,22 +1206,36 @@ struct ModelManagerView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                Picker("", selection: $tab) {
-                    ForEach(MTab.allCases) { tab in
+            // Top bar: glass pill tabs + search
+            HStack(spacing: 8) {
+                // Glass pill tabs
+                HStack(spacing: 2) {
+                    ForEach(MTab.allCases) { t in
                         let label: String = {
-                            switch tab {
+                            switch t {
                             case .community: return i18n["models.community"]
                             case .local: return i18n["models.local"]
                             case .downloads: return i18n["download.queue_tab"]
                             case .lmStudio: return "LM Studio"
                             }
                         }()
-                        Text(label).tag(tab)
+                        Button(label) {
+                            withAnimation(.easeInOut(duration: 0.2)) { tab = t }
+                        }
+                        .font(.system(size: 10.5, weight: tab == t ? .semibold : .medium, design: .rounded))
+                        .foregroundStyle(tab == t ? .white : .secondary)
+                        .padding(.horizontal, 12).padding(.vertical, 5)
+                        .background(
+                            Capsule().fill(tab == t ? AnyShapeStyle(.purple) : AnyShapeStyle(.ultraThinMaterial.opacity(0.3)))
+                        )
+                        .overlay(
+                            Capsule().strokeBorder(.white.opacity(tab == t ? 0.15 : 0.04), lineWidth: 0.5)
+                        )
+                        .buttonStyle(.plain)
                     }
                 }
-                .pickerStyle(.segmented).frame(width: 280)
                 Spacer()
+                // Search bar
                 HStack(spacing: 5) {
                     Image(systemName: "magnifyingglass").font(.system(size: 9.5)).foregroundStyle(.tertiary)
                     TextField(i18n["models.search"], text: $s).textFieldStyle(.plain).font(.system(size: 10.5, design: .rounded))
@@ -1334,9 +1245,9 @@ struct ModelManagerView: View {
             }
             .padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 6)
 
-            // GGUF / MLX 子标签
+            // GGUF / MLX glass sub-tabs
             if tab == .community {
-                HStack(spacing: 1) {
+                HStack(spacing: 3) {
                     ForEach(0..<2) { i in
                         Button {
                             withAnimation(.easeInOut(duration: 0.2)) { communityTab = i }
@@ -1348,12 +1259,12 @@ struct ModelManagerView: View {
                                     .font(.system(size: 10, weight: .semibold, design: .rounded))
                             }
                             .foregroundStyle(communityTab == i ? .white : .secondary)
-                            .padding(.horizontal, 20).padding(.vertical, 5)
+                            .padding(.horizontal, 16).padding(.vertical, 5)
                             .background(
-                                Capsule().fill(
-                                    communityTab == i
-                                    ? (i == 0 ? Color.blue : Color.orange)
-                                    : Color.primary.opacity(0.05))
+                                Capsule().fill(communityTab == i ? AnyShapeStyle(.purple) : AnyShapeStyle(.ultraThinMaterial.opacity(0.3)))
+                            )
+                            .overlay(
+                                Capsule().strokeBorder(.white.opacity(communityTab == i ? 0.15 : 0.04), lineWidth: 0.5)
                             )
                         }
                         .buttonStyle(.plain)
@@ -1383,16 +1294,6 @@ struct ModelManagerView: View {
 struct DownloadQueueView: View {
     @EnvironmentObject var i18n: I18NManager
     @ObservedObject var dm = ModelDownloadManager.shared
-    private var navItems: [NavItem] {
-        [
-            NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "bubble.left.and.bubble.right.fill", title: i18n["sidebar.chat"], tab: .chat),
-            NavItem(icon: "cpu.fill", title: i18n["sidebar.models"], tab: .models),
-            NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
-        ]
-    }
-
     @EnvironmentObject var vm: PetViewModel
 
     var body: some View {
@@ -1413,6 +1314,8 @@ struct DownloadQueueView: View {
                                 if case .downloading = t.status { dm.cancelDownload(id: t.id) }
                             }
                         }.font(.system(size: 10)).foregroundStyle(.red)
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(Capsule().fill(.ultraThinMaterial.opacity(0.3)))
                     }
                     Button {
                         NSWorkspace.shared.open(URL(fileURLWithPath: ModelDownloadManager.modelsDir))
@@ -1420,6 +1323,7 @@ struct DownloadQueueView: View {
                         Image(systemName: "folder").font(.system(size: 11)).foregroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
+                    .padding(4).background(Circle().fill(.ultraThinMaterial.opacity(0.3)))
                     .help(i18n["models.open_folder"])
                 }.padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 6)
 
@@ -1446,15 +1350,7 @@ struct DownloadQueueView: View {
 
 struct DownloadTaskRow: View {
     @EnvironmentObject var i18n: I18NManager
-    private var navItems: [NavItem] {
-        [
-            NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "bubble.left.and.bubble.right.fill", title: i18n["sidebar.chat"], tab: .chat),
-            NavItem(icon: "cpu.fill", title: i18n["sidebar.models"], tab: .models),
-            NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
-        ]
-    }
+
 
     let task: ModelDownloadManager.DownloadTask
     @EnvironmentObject var vm: PetViewModel
@@ -1650,15 +1546,7 @@ struct MLXDownloadRow: View {
 // ── MLX Model List ──
 struct MLXList: View {
     @EnvironmentObject var i18n: I18NManager
-    private var navItems: [NavItem] {
-        [
-            NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "bubble.left.and.bubble.right.fill", title: i18n["sidebar.chat"], tab: .chat),
-            NavItem(icon: "cpu.fill", title: i18n["sidebar.models"], tab: .models),
-            NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
-        ]
-    }
+
 
     let s: String
     @EnvironmentObject var vm: PetViewModel
@@ -1730,15 +1618,7 @@ struct MLXList: View {
 struct MLXCard: View {
     @EnvironmentObject var i18n: I18NManager
     @ObservedObject var dm = ModelDownloadManager.shared
-    private var navItems: [NavItem] {
-        [
-            NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "bubble.left.and.bubble.right.fill", title: i18n["sidebar.chat"], tab: .chat),
-            NavItem(icon: "cpu.fill", title: i18n["sidebar.models"], tab: .models),
-            NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
-        ]
-    }
+
 
     let m: MLXList.MLXModel
     @EnvironmentObject var vm: PetViewModel
@@ -1830,15 +1710,7 @@ struct MLXCard: View {
 // ── HF Model Cards ──
 struct HFList: View {
     @EnvironmentObject var i18n: I18NManager
-    private var navItems: [NavItem] {
-        [
-            NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "bubble.left.and.bubble.right.fill", title: i18n["sidebar.chat"], tab: .chat),
-            NavItem(icon: "cpu.fill", title: i18n["sidebar.models"], tab: .models),
-            NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
-        ]
-    }
+
 
     let s: String
     @EnvironmentObject var vm: PetViewModel
@@ -2095,15 +1967,7 @@ struct HFList: View {
 
 struct ModelCard: View {
     @EnvironmentObject var i18n: I18NManager
-    private var navItems: [NavItem] {
-        [
-            NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "bubble.left.and.bubble.right.fill", title: i18n["sidebar.chat"], tab: .chat),
-            NavItem(icon: "cpu.fill", title: i18n["sidebar.models"], tab: .models),
-            NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
-        ]
-    }
+
 
     let m: HFList.HuggingModel
     @EnvironmentObject var vm: PetViewModel
@@ -2176,15 +2040,7 @@ struct ModelCard: View {
 // ── Model Detail Sheet ──
 struct ModelDetailSheet: View {
     @EnvironmentObject var i18n: I18NManager
-    private var navItems: [NavItem] {
-        [
-            NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "bubble.left.and.bubble.right.fill", title: i18n["sidebar.chat"], tab: .chat),
-            NavItem(icon: "cpu.fill", title: i18n["sidebar.models"], tab: .models),
-            NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
-        ]
-    }
+
 
     let m: HFList.HuggingModel
     @EnvironmentObject var vm: PetViewModel
@@ -2516,15 +2372,7 @@ struct LocalModelRow: View {
 
 struct LocalModelsView: View {
     @EnvironmentObject var i18n: I18NManager
-    private var navItems: [NavItem] {
-        [
-            NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "bubble.left.and.bubble.right.fill", title: i18n["sidebar.chat"], tab: .chat),
-            NavItem(icon: "cpu.fill", title: i18n["sidebar.models"], tab: .models),
-            NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
-        ]
-    }
+
 
     @EnvironmentObject var vm: PetViewModel
     @ObservedObject var dm = ModelDownloadManager.shared
@@ -2799,15 +2647,7 @@ struct LocalModelsView: View {
 
 struct LMStudioModelsView: View {
     @EnvironmentObject var i18n: I18NManager
-    private var navItems: [NavItem] {
-        [
-            NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "bubble.left.and.bubble.right.fill", title: i18n["sidebar.chat"], tab: .chat),
-            NavItem(icon: "cpu.fill", title: i18n["sidebar.models"], tab: .models),
-            NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
-        ]
-    }
+
 
     var body: some View { est("app.connected.to.app.below.fill", "LM Studio", i18n["models.auto_discover"]) }
 }
@@ -2817,15 +2657,7 @@ struct HistoryView: View {
     @EnvironmentObject var vm: PetViewModel
     @State private var renamingId: UUID? = nil
     @State private var renameText: String = ""
-    private var navItems: [NavItem] {
-        [
-            NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "bubble.left.and.bubble.right.fill", title: i18n["sidebar.chat"], tab: .chat),
-            NavItem(icon: "cpu.fill", title: i18n["sidebar.models"], tab: .models),
-            NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
-        ]
-    }
+
 
     var body: some View {
         let convos = vm.conversations
@@ -2940,11 +2772,16 @@ struct HistoryView: View {
 }
 
 func est(_ icon: String, _ t: String, _ s: String) -> some View {
-    VStack(spacing: 10) {
+    VStack(spacing: 16) {
         Spacer()
-        Image(systemName: icon).font(.system(size: 34)).foregroundStyle(.secondary.opacity(0.35))
-        Text(t).font(.system(size: 12.5, design: .rounded)).foregroundStyle(.secondary)
-        Text(s).font(.system(size: 10.5, design: .rounded)).foregroundStyle(.tertiary)
+        GlassCard(cornerRadius: 16) {
+            VStack(spacing: 10) {
+                Image(systemName: icon).font(.system(size: 38)).foregroundStyle(.purple.opacity(0.4))
+                Text(t).font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(.primary)
+                Text(s).font(.system(size: 11, design: .rounded)).foregroundStyle(.secondary)
+            }
+        }
+        .frame(width: 260)
         Spacer()
     }.frame(maxWidth: .infinity, maxHeight: .infinity)
 }

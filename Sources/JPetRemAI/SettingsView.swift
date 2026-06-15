@@ -137,10 +137,9 @@ struct SettingsView: View {
             .foregroundStyle(settingsTab == tag ? .primary : .secondary)
             .padding(.horizontal, 12).padding(.vertical, 7)
             .background {
-                if settingsTab == tag {
-                    RoundedRectangle(cr: 8).fill(.ultraThinMaterial)
-                        .overlay(RoundedRectangle(cr: 8).strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
-                }
+                RoundedRectangle(cr: 8)
+                    .fill(settingsTab == tag ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(.ultraThinMaterial.opacity(0.3)))
+                    .overlay(RoundedRectangle(cr: 8).strokeBorder(.white.opacity(settingsTab == tag ? 0.1 : 0.04), lineWidth: 0.5))
             }
         }
         .buttonStyle(.plain)
@@ -204,9 +203,9 @@ struct SettingsView: View {
 
             sectionHeader(i18n["settings.startup"])
             sectionCard {
-                HStack { Text(i18n["settings.autostart"]).font(.system(size: 11)); Spacer(); Toggle("", isOn: $autoStart).labelsHidden() }
+                HStack { Text(i18n["settings.autostart"]).font(.system(size: 11)); Spacer(); Toggle("", isOn: $autoStart).labelsHidden().toggleStyle(.glass) }
                 Divider().opacity(0.3).padding(.vertical, 6)
-                HStack { Text(i18n["settings.restore_pets"]).font(.system(size: 11)); Spacer(); Toggle("", isOn: $restorePets).labelsHidden() }
+                HStack { Text(i18n["settings.restore_pets"]).font(.system(size: 11)); Spacer(); Toggle("", isOn: $restorePets).labelsHidden().toggleStyle(.glass) }
             }
 
             sectionHeader(i18n["settings.system_status"])
@@ -227,7 +226,7 @@ struct SettingsView: View {
 
             sectionHeader(i18n["settings.about"])
             sectionCard {
-                aboutRow(i18n["settings.version"], "6.0.1 (build 601)")
+                aboutRow(i18n["settings.version"], "6.0.2 (build 602)")
                 Divider().opacity(0.3).padding(.vertical, 6)
                 aboutRow(i18n["settings.build_platform"], "macOS 26 · arm64")
                 Divider().opacity(0.3).padding(.vertical, 6)
@@ -245,9 +244,9 @@ struct SettingsView: View {
             sectionCard {
                 labeledTF(i18n["settings.mirror"], $mirrorURL)
                 Divider().opacity(0.3).padding(.vertical, 6)
-                HStack { Text(i18n["settings.huggingface"]).font(.system(size: 11)); Spacer(); Toggle("", isOn: $useHuggingFace).labelsHidden() }
+                HStack { Text(i18n["settings.huggingface"]).font(.system(size: 11)); Spacer(); Toggle("", isOn: $useHuggingFace).labelsHidden().toggleStyle(.glass) }
                 Divider().opacity(0.3).padding(.vertical, 6)
-                HStack { Text(i18n["settings.lmstudio"]).font(.system(size: 11)); Spacer(); Toggle("", isOn: $useLMStudio).labelsHidden() }
+                HStack { Text(i18n["settings.lmstudio"]).font(.system(size: 11)); Spacer(); Toggle("", isOn: $useLMStudio).labelsHidden().toggleStyle(.glass) }
             }
 
             sectionHeader(i18n["settings.proxy"])
@@ -424,7 +423,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 0) {
             sectionHeader(i18n["settings.theme"])
             sectionCard {
-                HStack { Text(i18n["settings.dark_mode"]).font(.system(size: 11)); Spacer(); Toggle("", isOn: $useDarkMode).labelsHidden() }
+                HStack { Text(i18n["settings.dark_mode"]).font(.system(size: 11)); Spacer(); Toggle("", isOn: $useDarkMode).labelsHidden().toggleStyle(.glass) }
                 Text(i18n["settings.restart_hint"]).font(.system(size: 9)).foregroundStyle(.tertiary).padding(.top, 2)
             }
 
