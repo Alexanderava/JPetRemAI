@@ -14,5 +14,14 @@
       <description><![CDATA[<h3>JPetRemAI 6.1.0</h3><p>見 <a href="https://github.com/Alexanderava/JPetRemAI/releases/tag/v6.1.0">release notes</a>。</p>]]></description>
       <enclosure url="https://github.com/Alexanderava/JPetRemAI/releases/download/v6.1.0/JPetRemAI-6.1.0.zip" length="49653941" type="application/octet-stream" sparkle:edSignature="i+1pNEJazfw2b6jynoHoF0aqiJdF0yLTG3OxWghuTUV+yjoVvezDu/viB0XknUB005RKRwHKjfZwNt/pWkG+BA==" />
     </item>
+    <item>
+      <title>Version 6.1.1</title>
+      <pubDate>Fri, 04 Dec 2026 05:57:55 +0000</pubDate>
+      <sparkle:version>611</sparkle:version>
+      <sparkle:shortVersionString>6.1.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h3>JPetRemAI 6.1.1</h3><p>見 <a href="https://github.com/Alexanderava/JPetRemAI/releases/tag/v6.1.1">release notes</a>。</p>]]></description>
+      <enclosure url="https://github.com/Alexanderava/JPetRemAI/releases/download/v6.1.1/JPetRemAI-6.1.1.zip" length="49653945" type="application/octet-stream" sparkle:edSignature="QRPPbMWjPIsPcGjMJ3HzJNGVg7W9AM1op0tUqGKSurzarexnbLw/uyfJ05PZgbkM3zV5wkEx4nY6rhURXV7eDA==" />
+    </item>
   </channel>
 </rss>
