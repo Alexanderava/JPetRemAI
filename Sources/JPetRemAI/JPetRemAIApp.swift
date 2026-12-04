@@ -45,6 +45,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async { AgentBridge.shared.start() }
         }
 
+        #if canImport(Sparkle)
+        DispatchQueue.main.async { UpdaterModel.shared.start() }
+        #endif
+
         // 窗口风格
         if let window = NSApplication.shared.windows.first {
             window.titlebarAppearsTransparent = true

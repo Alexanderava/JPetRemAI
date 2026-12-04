@@ -10,7 +10,7 @@ OUT="${OUT_DIR:-$SCRIPT_DIR/output}"
 ENGINE="$SCRIPT_DIR/engine"
 APP_NAME="JPetRemAI"
 BUNDLE_ID="com.jpetrem.app.v5"
-VERSION="6.0.2"
+VERSION="6.1.0"
 APP_BUNDLE="$OUT/$APP_NAME.app"
 
 echo "╔══════════════════════════════════════════════════════╗"
@@ -32,6 +32,18 @@ chmod -R u+w "$OUT" 2>/dev/null || true
 rm -rf "$OUT"
 mkdir -p "$OUT" "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
 
+# ── 2.5 Sparkle 自动更新框架（可选：engine/Sparkle.framework 不存在则跳过）──
+SPARKLE_SRC="${SPARKLE_SRC:-$ENGINE/Sparkle.framework}"
+SPARKLE_FLAGS=""
+if [ -d "$SPARKLE_SRC" ]; then
+    mkdir -p "$APP_BUNDLE/Contents/Frameworks"
+    cp -R "$SPARKLE_SRC" "$APP_BUNDLE/Contents/Frameworks/"
+    SPARKLE_FLAGS="-F$APP_BUNDLE/Contents/Frameworks -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks"
+    echo "✅ Sparkle $(defaults read "$SPARKLE_SRC/Resources/Info.plist" CFBundleShortVersionString 2>/dev/null || echo '?')"
+else
+    echo "⚠️  未找到 Sparkle.framework，跳过自动更新（engine/Sparkle.framework）"
+fi
+
 # ── 3. 编译 Swift ──
 echo ""
 echo ">>> [1] 编译 Swift 源码..."
@@ -42,6 +54,7 @@ EXECUTABLE="$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 swiftc -sdk "$SWIFT_SDK" -target arm64-apple-macos26 \
   -framework SwiftUI -framework AppKit -framework Foundation \
   -framework Combine -framework UserNotifications -framework Carbon \
+  $SPARKLE_FLAGS \
   -parse-as-library -o "$EXECUTABLE" $SWIFT_FILES
 
 echo "   ✅ 编译完成: $(du -sh "$EXECUTABLE" | cut -f1)"
@@ -146,6 +159,10 @@ echo ""
 echo ">>> [5] 代码签名..."
 DEV_ID=$(security find-identity -v -p codesigning 2>/dev/null | grep "Developer ID Application" | head -1 | sed 's/.*"\(.*\)"/\1/' || true)
 SIGN_ID=${DEV_ID:-"-"}
+# Sparkle 内部有嵌套的 app / XPC 服务，必须先深签框架，否则整体签名会失败
+if [ -d "$APP_BUNDLE/Contents/Frameworks/Sparkle.framework" ]; then
+    codesign -f --deep -s "$SIGN_ID" "$APP_BUNDLE/Contents/Frameworks/Sparkle.framework" 2>/dev/null || true
+fi
 codesign -f -s "$SIGN_ID" --timestamp "$APP_BUNDLE" 2>/dev/null && \
   echo "   ✅ 签名完成" || echo "   ⚠️ ad-hoc 签名"
 

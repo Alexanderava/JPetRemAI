@@ -3308,5 +3308,25 @@
     "de-DE": "Installiert",
     "fr-FR": "Installé",
     "es-ES": "Instalado"
+  },
+  "settings.update": {
+    "zh-CN": "自動更新",
+    "zh-TW": "自動更新",
+    "ja-JP": "自動アップデート",
+    "en-US": "Updates",
+    "ko-KR": "자동 업데이트",
+    "de-DE": "Updates",
+    "fr-FR": "Mises à jour",
+    "es-ES": "Actualizaciones"
+  },
+  "settings.check_update": {
+    "zh-CN": "檢查更新",
+    "zh-TW": "檢查更新",
+    "ja-JP": "更新を確認",
+    "en-US": "Check now",
+    "ko-KR": "업데이트 확인",
+    "de-DE": "Jetzt prüfen",
+    "fr-FR": "Vérifier",
+    "es-ES": "Comprobar"
   }
 }

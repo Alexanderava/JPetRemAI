@@ -49,3 +49,5 @@ output_old/
 output_old/
 JPetRemAI*.dmg
 output/
+engine/Sparkle.framework/
+engine/sparkle/sparkle_private_key

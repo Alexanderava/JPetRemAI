@@ -285,13 +285,34 @@ struct SettingsView: View {
 
             sectionHeader(i18n["settings.about"])
             sectionCard {
-                aboutRow(i18n["settings.version"], "6.0.2 (build 602)")
+                aboutRow(i18n["settings.version"], "6.1.0 (build 610)")
                 Divider().opacity(0.3).padding(.vertical, 6)
                 aboutRow(i18n["settings.build_platform"], "macOS 26 · arm64")
                 Divider().opacity(0.3).padding(.vertical, 6)
                 aboutRow(i18n["settings.java_engine"], "OpenJDK 17")
                 Divider().opacity(0.3).padding(.vertical, 6)
                 aboutRow(i18n["settings.build_date"], i18n["settings.build_date_value"])
+                #if canImport(Sparkle)
+                Divider().opacity(0.3).padding(.vertical, 6)
+                HStack {
+                    Text(i18n["settings.update"]).font(.system(size: 14.5))
+                    Spacer()
+                    Toggle("", isOn: Binding(
+                        get: { UpdaterModel.shared.autoChecks },
+                        set: { v in
+                            UpdaterModel.shared.autoChecks = v
+                            UpdaterModel.shared.applyAutoChecks(v)
+                        }
+                    ))
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .labelsHidden()
+                    Button(i18n["settings.check_update"]) { UpdaterModel.shared.check() }
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.small)
+                }
+                #endif
             }
         }
     }
