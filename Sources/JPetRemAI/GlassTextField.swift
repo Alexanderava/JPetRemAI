@@ -16,7 +16,7 @@ struct GlassTextField: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 12) {
                 Image(systemName: icon)
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(isFocused ? Color.purple : .secondary)
                     .frame(width: 20)
 
@@ -27,7 +27,7 @@ struct GlassTextField: View {
                         TextField(placeholder, text: $text)
                     }
                 }
-                .font(.system(size: 15))
+                .font(.system(size: 18))
                 .focused($isFocused)
                 .textFieldStyle(.plain)
 
@@ -36,7 +36,7 @@ struct GlassTextField: View {
                         text = ""
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 14))
+                            .font(.system(size: 16.8))
                             .foregroundStyle(.secondary.opacity(0.5))
                     }
                     .buttonStyle(.plain)
@@ -57,7 +57,7 @@ struct GlassTextField: View {
 
             if let error = error, !error.isEmpty {
                 Text(error)
-                    .font(.system(size: 12))
+                    .font(.system(size: 14.4))
                     .foregroundStyle(.red)
                     .padding(.leading, 8)
                     .transition(.move(edge: .top).combined(with: .opacity))

@@ -25,7 +25,7 @@ struct GlassButton: View {
                         .tint(style == .primary ? .white : .purple)
                 }
                 Text(title)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 18, weight: .semibold))
             }
             .frame(maxWidth: .infinity)
             .frame(height: 50)

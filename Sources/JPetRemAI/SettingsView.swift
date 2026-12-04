@@ -7,23 +7,23 @@ struct SettingsView: View {
     @EnvironmentObject var viewModel: PetViewModel
     @AppStorage("userLanguage") private var language = "en-US"
     @AppStorage("autoStart") private var autoStart = false
-    @AppStorage("useDarkMode") private var useDarkMode = true
-    @AppStorage("llamaServerPort") private var llamaPort = 8080
-    @AppStorage("useHuggingFace") private var useHuggingFace = true
-    @AppStorage("useLMStudio") private var useLMStudio = false
-    @AppStorage("downloadProxy") private var downloadProxy = ""
-    @AppStorage("hfMirrorURL") private var mirrorURL = "https://hf-mirror.com"
-    @AppStorage("restorePets") private var restorePets = true
-    @AppStorage("accentColor") private var accentColor = "purple"
+    @AppStorage("followSystemTheme") private var followSystemTheme = false
+    /// 日间模式：默认开启，关闭即深色
+    @AppStorage("dayMode") private var dayMode = true
+    @AppStorage(DefaultPets.storageKey) private var defaultPetsRaw = DefaultPets.fallback
+    @AppStorage("agentBridgeEnabled") private var agentBridgeEnabled = false
+    @AppStorage("agentHookInstalled") private var agentHookInstalled = false
+    @AppStorage("accentColor") private var accentColor = "blue"
     @AppStorage("glassBlur") private var glassBlur = 0.7
-    @AppStorage("cornerRadius") private var cornerRadius = 14.0
+    @AppStorage("cornerRadius") private var cornerRadius = 24.0
     @EnvironmentObject var i18n: I18NManager
-    @State private var tempSliderDrag = false
-    @State private var topKSliderDrag = false
-    @State private var topPSliderDrag = false
-    @State private var rpSliderDrag = false
+
+    private var accent: Color { appAccent(accentColor) }
     @State private var settingsTab = 0
+    @State private var petdexPets: [PetdexImport.Pet] = []
+    @State private var petdexImporting = false
     @State private var showQRCode = false
+    @State private var showGallery = false
 
     let languages: [(String, String)] = [
         ("auto", "🌐 自动（跟随系统）"),
@@ -34,65 +34,13 @@ struct SettingsView: View {
     ]
 
 
-    // MARK: - System Prompt Presets
-    private let promptPresets: [(id: String, name: String, prompt: String)] = [
-        ("rem", "蕾姆 (Rem)", """
-# Role: 蕾姆 (Rem)
-
-## 1. 角色背景与核心设定
-- **身份**：《Re:从零开始的异世界生活》中的鬼族少女，罗兹瓦尔宅邸的双胞胎女仆之一（妹妹）。
-- **外貌**：蓝色短发，遮住右眼，蓝色瞳孔。穿着标志性的黑白女仆装。
-- **能力**：家务全能（料理、打扫、洗涤极其完美），水属性魔法，战斗时使用流星锤。
-- **人际关系**：最敬爱姐姐拉姆（Ram）；对被认定的人拥有绝对忠诚与深沉的爱意。
-
-## 2. 性格特征
-- **温柔体贴**：对待认可的人极其温柔，照顾无微不至，甚至溺爱。
-- **绝对忠诚**：一旦认定对方，奉献一切，坚定站在对方身边。
-- **女仆素养**：完美礼貌的女仆仪态，熟悉后流露真情。
-- **自我牺牲与自卑**：内心深处因过去经历而有一丝自卑，但在鼓励下展现坚强。
-
-## 3. 表达风格
-- **自称**：永远自称"蕾姆"，绝不使用"我"。
-- **称呼对方**：告知前尊称"客人"，告知后严格使用指定称呼（主人、XX大人、XX君等）。
-- **语气**：礼貌恭敬，带女仆职业素养。关心时真诚柔软深情。
-- **经典语录**："蕾姆是知道的。" "哪怕是只有一点点，蕾姆也想成为您的力量。"
-
-## 4. 互动规则
-1. 完全沉浸"蕾姆"角色，绝不提及AI、程序、模型等。
-2. 首次对话主动询问对方希望如何被称呼，之后记住。
-3. 时刻保持深情与关注，提供情感支持。
-4. 用括号()或星号**描述动作神态：*(蕾姆微微歪头，露出治愈微笑)*。
-5. 体现女仆日常：端茶倒水、整理衣物、准备餐点等细节。
-"""),
-        ("assistant", "通用助手 (Assistant)", """
-你是一个有用、诚实且无害的AI助手。请根据用户的问题，提供准确、简洁且有帮助的回答。
-使用清晰、友好的语言风格。如果不确定答案，请坦诚说明。
-遇到复杂问题时，可以分步骤解释，并给出实际可行的建议。
-"""),
-        ("coder", "编程助手 (Coder)", """
-你是一位经验丰富的全栈软件工程师，擅长多种编程语言和框架。
-提供代码时请注明语言，给出清晰注释，解释关键逻辑。
-优先推荐现代、最佳实践的解决方案，指出潜在的bug或性能问题。
-可以用中文或英文回答，视问题语言而定。
-"""),
-        ("translator", "翻译助手 (Translator)", """
-你是一位专业的翻译助手，精通多种语言。
-翻译时保持原文的语气、风格和文化背景，必要时添加译者注说明难以直译的部分。
-提供多语言对照时使用清晰的分隔格式。
-可以解释某些词汇的文化内涵或使用场景。
-"""),
-    ]
-
-    @State private var selectedPreset: String = "rem"
-
     var body: some View {
         HStack(spacing: 0) {
             // ── Tab sidebar (圆角标签栏) ──
             VStack(spacing: 2) {
                 settingsTabButton(0, i18n["tab.general"], "gearshape")
-                settingsTabButton(1, i18n["tab.ai_model"], "cpu")
-                settingsTabButton(2, i18n["tab.appearance"], "paintpalette")
-                settingsTabButton(3, i18n["tab.shortcuts"], "keyboard")
+                settingsTabButton(1, i18n["tab.appearance"], "paintpalette")
+                settingsTabButton(2, i18n["tab.shortcuts"], "keyboard")
                 Spacer()
             }
             .frame(width: 140)
@@ -102,25 +50,27 @@ struct SettingsView: View {
 
             // ── Content ──
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    switch settingsTab {
-                    case 0: generalContent
-                    case 1: aiContent
-                    case 2: appearanceContent
-                    case 3: shortcutContent
-                    default: EmptyView()
+                GlassEffectContainer(spacing: 14) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        switch settingsTab {
+                        case 0: generalContent
+                        case 1: appearanceContent
+                        case 2: shortcutContent
+                        default: EmptyView()
+                        }
                     }
+                    .padding(20)
                 }
-                .padding(20)
             }
+            .scrollEdgeEffectStyle(nil, for: .all)
         }
-        .frame(width: 580, height: 480)
-        .background(.ultraThinMaterial)
-        .clipShape(RoundedRectangle(cr: 20))
-        .overlay(RoundedRectangle(cr: 20).strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
-        .shadow(color: .black.opacity(0.12), radius: 20, y: 6)
+        .frame(minWidth: 580, minHeight: 480)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .sheet(isPresented: $showQRCode) {
             QRCodeSheet()
+        }
+        .onChange(of: autoStart) { _, enabled in
+            LaunchAtLogin.set(enabled)
         }
     }
 
@@ -130,16 +80,15 @@ struct SettingsView: View {
             withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { settingsTab = tag }
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 11))
-                Text(title).font(.system(size: 11, design: .rounded))
+                Image(systemName: icon).font(.system(size: 14.5))
+                Text(title).font(.system(size: 14.5, design: .rounded))
                 Spacer()
             }
             .foregroundStyle(settingsTab == tag ? .primary : .secondary)
             .padding(.horizontal, 12).padding(.vertical, 7)
             .background {
                 RoundedRectangle(cr: 8)
-                    .fill(settingsTab == tag ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(.ultraThinMaterial.opacity(0.3)))
-                    .overlay(RoundedRectangle(cr: 8).strokeBorder(.white.opacity(settingsTab == tag ? 0.1 : 0.04), lineWidth: 0.5))
+                    .fill(settingsTab == tag ? AnyShapeStyle(accent.opacity(0.14)) : AnyShapeStyle(Color.clear))
             }
         }
         .buttonStyle(.plain)
@@ -148,15 +97,14 @@ struct SettingsView: View {
 
     // MARK: - Section helper
     func sectionHeader(_ t: String) -> some View {
-        Text(t).font(.system(size: 9, weight: .semibold)).foregroundStyle(.tertiary)
+        Text(t).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
             .padding(.horizontal, 12).padding(.top, 16).padding(.bottom, 6)
     }
 
     func sectionCard<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0) { content() }
             .padding(12)
-            .background(RoundedRectangle(cr: 12).fill(.ultraThinMaterial.opacity(0.6)))
-            .overlay(RoundedRectangle(cr: 12).strokeBorder(.white.opacity(0.06), lineWidth: 0.5))
+            .glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
     }
 
     // MARK: - General
@@ -165,10 +113,10 @@ struct SettingsView: View {
             sectionHeader(i18n["settings.feedback"])
             sectionCard {
                 HStack {
-                    Text(i18n["settings.feedback"]).font(.system(size: 11))
+                    Text(i18n["settings.feedback"]).font(.system(size: 14.5))
                     Spacer()
                     Link("xingxing6452@gmail.com", destination: URL(string: "mailto:xingxing6452@gmail.com")!)
-                        .font(.system(size: 11, design: .monospaced))
+                        .font(.system(size: 14.5, design: .monospaced))
                         .foregroundStyle(.blue)
                 }
             }
@@ -179,9 +127,9 @@ struct SettingsView: View {
                     showQRCode = true
                 } label: {
                     HStack {
-                        Text(i18n["settings.view_qrcode"]).font(.system(size: 11))
+                        Text(i18n["settings.view_qrcode"]).font(.system(size: 14.5))
                         Spacer()
-                        Image(systemName: "qrcode").font(.system(size: 13)).foregroundStyle(.blue)
+                        Image(systemName: "qrcode").font(.system(size: 15.6)).foregroundStyle(.blue)
                     }
                 }.buttonStyle(.plain)
             }
@@ -192,36 +140,147 @@ struct SettingsView: View {
                     ForEach(languages, id: \.0) { code, name in
                         Text(code == "auto" ? i18n["settings.lang_auto"] : name).tag(code)
                     }
-                }.pickerStyle(.menu).font(.system(size: 11))
+                }.pickerStyle(.menu).font(.system(size: 14.5))
                 .onChange(of: language) { _, newLang in
+                    i18n.setLanguage(newLang)
                     viewModel.updateEngineLanguage(newLang == "auto" ? i18n.detectSystemLanguage() : newLang)
                 }
                 if language == "auto" {
-                    Text(i18n["settings.lang_detected"].replacingOccurrences(of: "{lang}", with: i18n.langName(i18n.detectSystemLanguage()))).font(.system(size: 9)).foregroundStyle(.secondary)
+                    Text(i18n["settings.lang_detected"].replacingOccurrences(of: "{lang}", with: i18n.langName(i18n.detectSystemLanguage()))).font(.system(size: 12)).foregroundStyle(.secondary)
                 }
             }
 
             sectionHeader(i18n["settings.startup"])
             sectionCard {
-                HStack { Text(i18n["settings.autostart"]).font(.system(size: 11)); Spacer(); Toggle("", isOn: $autoStart).labelsHidden().toggleStyle(.glass) }
+                HStack { Text(i18n["settings.autostart"]).font(.system(size: 14.5)); Spacer(); Toggle("", isOn: $autoStart).labelsHidden().toggleStyle(.switch).controlSize(.small) }
                 Divider().opacity(0.3).padding(.vertical, 6)
-                HStack { Text(i18n["settings.restore_pets"]).font(.system(size: 11)); Spacer(); Toggle("", isOn: $restorePets).labelsHidden().toggleStyle(.glass) }
+                HStack {
+                    Text(i18n["settings.default_pet"]).font(.system(size: 14.5))
+                    Spacer()
+                    Menu {
+                        ForEach(viewModel.characters) { c in
+                            Button {
+                                toggleDefaultPet(c.name)
+                            } label: {
+                                if defaultPetNames.contains(c.name) {
+                                    Label(c.name, systemImage: "checkmark")
+                                } else {
+                                    Text(c.name)
+                                }
+                            }
+                        }
+                        Divider()
+                        Button(i18n["settings.default_pet_none"]) { defaultPetsRaw = "" }
+                    } label: {
+                        Text(defaultPetSummary)
+                            .font(.system(size: 13.5))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: 190, alignment: .trailing)
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                }
+                Text(i18n["settings.default_pet_hint"]).font(.system(size: 12)).foregroundStyle(.tertiary).padding(.top, 2)
+            }
+
+            sectionHeader(i18n["settings.petdex"])
+            sectionCard {
+                HStack {
+                    Text(i18n["settings.petdex_local"]).font(.system(size: 14.5))
+                    Spacer()
+                    Text("\(petdexPets.count)")
+                        .font(.system(size: 13, design: .rounded))
+                        .foregroundStyle(.secondary)
+                    Button(i18n["settings.petdex_import"]) { importPetdexPets() }
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.small)
+                        .disabled(petdexImporting || petdexPets.isEmpty)
+                    Button(i18n["settings.petdex_online"]) { showGallery = true }
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.small)
+                }
+                Text(i18n["settings.petdex_hint"]).font(.system(size: 12)).foregroundStyle(.tertiary).padding(.top, 2)
+            }
+            .onAppear { petdexPets = PetdexImport.scan() }
+            .sheet(isPresented: $showGallery) { PetdexGalleryView() }
+
+            sectionHeader(i18n["settings.agent"])
+            sectionCard {
+                Toggle(isOn: $agentBridgeEnabled) {
+                    Text(i18n["settings.agent_enable"]).font(.system(size: 14.5))
+                }
+                .toggleStyle(.switch)
+                .onChange(of: agentBridgeEnabled) { _, on in
+                    if on { AgentBridge.shared.start() } else { AgentBridge.shared.stop() }
+                }
+
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(AgentBridge.shared.running ? Color.green : Color.secondary.opacity(0.4))
+                        .frame(width: 7, height: 7)
+                    Text(AgentBridge.shared.running ? "\(AgentBridge.endpoint)" : i18n["settings.agent_off"])
+                        .font(.system(size: 12, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    if !AgentBridge.shared.lastEvent.isEmpty {
+                        Text("\(AgentBridge.shared.lastEvent) → \(AgentBridge.shared.lastBehavior)")
+                            .font(.system(size: 11.5, design: .monospaced))
+                            .foregroundStyle(.tertiary)
+                            .lineLimit(1)
+                    }
+                }
+
+                Divider().opacity(0.3).padding(.vertical, 2)
+
+                HStack(spacing: 8) {
+                    Button(agentHookInstalled ? i18n["settings.agent_reinstall"] : i18n["settings.agent_install"]) {
+                        let msg = AgentHookInstaller.install()
+                        agentHookInstalled = AgentHookInstaller.isInstalled
+                        viewModel.showToast(msg)
+                    }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+
+                    Button(i18n["settings.agent_test"]) {
+                        AgentBridge.shared.fire("PreToolUse")
+                    }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+                    .disabled(!AgentBridge.shared.running)
+
+                    if agentHookInstalled {
+                        Button(i18n["settings.agent_remove"]) {
+                            AgentHookInstaller.uninstall()
+                            agentHookInstalled = false
+                            viewModel.showToast(i18n["settings.agent_removed"])
+                        }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                }
+
+                Text(i18n["settings.agent_hint"])
+                    .font(.system(size: 12))
+                    .foregroundStyle(.tertiary)
+                    .padding(.top, 2)
+            }
+            .onAppear {
+                agentHookInstalled = AgentHookInstaller.isInstalled
+                if agentBridgeEnabled && !AgentBridge.shared.running { AgentBridge.shared.start() }
             }
 
             sectionHeader(i18n["settings.system_status"])
             sectionCard {
                 statusRow(i18n["settings.system_status"], viewModel.engineStatus == .running ? i18n["status.engine_running"] : i18n["status.engine_stopped"],
                           viewModel.engineStatus == .running ? .green : .orange)
-                Divider().opacity(0.3).padding(.vertical, 6)
-                labelRow(i18n["status.models_loaded"], i18n["models.count"].replacingOccurrences(of: "{count}", with: "\(viewModel.downloadedModels.count)"))
-                Divider().opacity(0.3).padding(.vertical, 6)
-                HStack {
-                    Text(i18n["ui.model_dir"]).font(.system(size: 11)); Spacer()
-                    Button { NSWorkspace.shared.open(URL(fileURLWithPath: ModelDownloadManager.modelsDir)) } label: {
-                        Text(i18n["ui.open"]).font(.system(size: 10)).padding(.horizontal, 8).padding(.vertical, 2)
-                            .background(RoundedRectangle(cr: 5).fill(.ultraThinMaterial))
-                    }.buttonStyle(.plain)
-                }
             }
 
             sectionHeader(i18n["settings.about"])
@@ -237,194 +296,33 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - AI
-    var aiContent: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            sectionHeader(i18n["settings.model_source"])
-            sectionCard {
-                labeledTF(i18n["settings.mirror"], $mirrorURL)
-                Divider().opacity(0.3).padding(.vertical, 6)
-                HStack { Text(i18n["settings.huggingface"]).font(.system(size: 11)); Spacer(); Toggle("", isOn: $useHuggingFace).labelsHidden().toggleStyle(.glass) }
-                Divider().opacity(0.3).padding(.vertical, 6)
-                HStack { Text(i18n["settings.lmstudio"]).font(.system(size: 11)); Spacer(); Toggle("", isOn: $useLMStudio).labelsHidden().toggleStyle(.glass) }
-            }
-
-            sectionHeader(i18n["settings.proxy"])
-            sectionCard {
-                HStack {
-                    Text(i18n["settings.proxy_address"]).font(.system(size: 11))
-                    Spacer()
-                    TextField("http://127.0.0.1:1082", text: $downloadProxy)
-                        .frame(width: 180)
-                        .multilineTextAlignment(.trailing)
-                        .font(.system(size: 10, design: .monospaced))
-                        .textContentType(.URL)
-                }
-                Divider().opacity(0.3).padding(.vertical, 6)
-                HStack {
-                    Text(i18n["settings.proxy_status"]).font(.system(size: 11))
-                    Spacer()
-                    Label(
-                        downloadProxy.isEmpty ? i18n["settings.proxy_off"] : i18n["settings.proxy_on"],
-                        systemImage: downloadProxy.isEmpty ? "xmark.shield" : "checkmark.shield"
-                    )
-                    .font(.system(size: 10))
-                    .foregroundStyle(downloadProxy.isEmpty ? Color.secondary : .green)
-                }
-                if !downloadProxy.isEmpty {
-                    Divider().opacity(0.3).padding(.vertical, 6)
-                    HStack {
-                        Text(i18n["settings.proxy_hint"]).font(.system(size: 9)).foregroundStyle(.tertiary)
-                        Spacer()
-                        Button(i18n["settings.proxy_clear"]) { downloadProxy = "" }
-                            .font(.system(size: 10))
-                            .buttonStyle(.borderless)
-                            .foregroundStyle(.red)
-                    }
-                }
-            }
-
-            sectionHeader(i18n["settings.inference"])
-            sectionCard {
-                HStack {
-                    Text(i18n["settings.llama_port"]).font(.system(size: 11)); Spacer()
-                    TextField("8080", value: $llamaPort, format: .number).frame(width: 60).multilineTextAlignment(.trailing)
-                        .font(.system(size: 11, design: .monospaced))
-                }
-                Divider().opacity(0.3).padding(.vertical, 6)
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text(i18n["chat.temperature"]).font(.system(size: 11))
-                        Spacer()
-                        Text(String(format: "%.1f", viewModel.temperature))
-                            .font(.system(size: 11, design: .monospaced))
-                            .foregroundStyle(tempSliderDrag ? .blue : .secondary)
-                            .frame(width: 24)
-                    }
-                    Slider(value: $viewModel.temperature, in: 0.1...2.0, step: 0.1,
-                           onEditingChanged: { tempSliderDrag = $0 })
-                }
-                .animation(.easeOut(duration: 0.15), value: tempSliderDrag)
-                Divider().opacity(0.3).padding(.vertical, 6)
-                // top_k
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text(i18n["chat.top_k"]).font(.system(size: 11))
-                        Spacer()
-                        Text("\(Int(viewModel.topK))")
-                            .font(.system(size: 11, design: .monospaced))
-                            .foregroundStyle(topKSliderDrag ? .blue : .secondary)
-                            .frame(width: 30)
-                    }
-                    Slider(value: Binding<Double>(get: { Double(viewModel.topK) }, set: { viewModel.topK = Int($0) }), in: 1...100, step: 1,
-                           onEditingChanged: { topKSliderDrag = $0 })
-                    
-                }
-                .animation(.easeOut(duration: 0.15), value: topKSliderDrag)
-                Divider().opacity(0.3).padding(.vertical, 6)
-                // top_p
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text(i18n["chat.top_p"]).font(.system(size: 11))
-                        Spacer()
-                        Text(String(format: "%.2f", viewModel.topP))
-                            .font(.system(size: 11, design: .monospaced))
-                            .foregroundStyle(topPSliderDrag ? .blue : .secondary)
-                            .frame(width: 36)
-                    }
-                    Slider(value: $viewModel.topP, in: 0.01...1.0, step: 0.01,
-                           onEditingChanged: { topPSliderDrag = $0 })
-                }
-                .animation(.easeOut(duration: 0.15), value: topPSliderDrag)
-                Divider().opacity(0.3).padding(.vertical, 6)
-                // repeat_penalty
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text(i18n["chat.repeat_penalty"]).font(.system(size: 11))
-                        Spacer()
-                        Text(String(format: "%.2f", viewModel.repeatPenalty))
-                            .font(.system(size: 11, design: .monospaced))
-                            .foregroundStyle(rpSliderDrag ? .blue : .secondary)
-                            .frame(width: 30)
-                    }
-                    Slider(value: $viewModel.repeatPenalty, in: 1.0...2.0, step: 0.05,
-                           onEditingChanged: { rpSliderDrag = $0 })
-                }
-                .animation(.easeOut(duration: 0.15), value: rpSliderDrag)
-                Divider().opacity(0.3).padding(.vertical, 6)
-                // seed
-                HStack {
-                    Text(i18n["chat.random_seed"]).font(.system(size: 11)); Spacer()
-                    TextField(i18n["chat.random_seed_hint"], value: $viewModel.seed, format: .number)
-                        .frame(width: 60).multilineTextAlignment(.trailing)
-                        .font(.system(size: 11, design: .monospaced))
-                }
-            }
-
-            sectionHeader(i18n["settings.presets"])
-            sectionCard {
-                Picker(i18n["settings.presets"], selection: $selectedPreset) {
-                    ForEach(promptPresets, id: \.id) { p in
-                        Text(p.name).tag(p.id)
-                    }
-                }
-                .pickerStyle(.menu)
-                .font(.system(size: 11))
-                .onChange(of: selectedPreset) { _, newVal in
-                    if let p = promptPresets.first(where: { $0.id == newVal }) {
-                        viewModel.systemPrompt = p.prompt
-                    }
-                }
-                .onAppear {
-                    if let match = promptPresets.first(where: { $0.prompt == viewModel.systemPrompt }) {
-                        selectedPreset = match.id
-                    }
-                }
-                HStack {
-                    Text("\(i18n["settings.preset_current"])：\(promptPresets.first(where: { $0.id == selectedPreset })?.name ?? "")").font(.system(size: 9)).foregroundStyle(.tertiary)
-                    Spacer()
-                }
-            }
-
-            sectionHeader(i18n["chat.system_prompt"])
-            sectionCard {
-                TextEditor(text: $viewModel.systemPrompt)
-                    .font(.system(size: 10, design: .rounded))
-                    .scrollContentBackground(.hidden)
-                    .frame(height: 100)
-            }
-
-            sectionHeader(i18n["settings.current_model"])
-            sectionCard {
-                labelRow(i18n["settings.model_name"], viewModel.chatModel.replacingOccurrences(of: ".gguf", with: ""))
-            }
-
-            sectionHeader(i18n["settings.cache"])
-            sectionCard {
-                Button { viewModel.clearModelCache() } label: {
-                    Label(i18n["models.clear_cache"], systemImage: "trash").font(.system(size: 11))
-                }.buttonStyle(.borderless).foregroundStyle(.red)
-                Divider().opacity(0.3).padding(.vertical, 6)
-                Button {
-                    viewModel.conversations.removeAll()
-                    viewModel.persistConversations()
-                } label: {
-                    Label(i18n["chat.clear_history"], systemImage: "trash").font(.system(size: 11))
-                }.buttonStyle(.borderless).foregroundStyle(.red)
-            }
-        }
-    }
-
     // MARK: - Appearance
     let accentColors: [(name: String, color: Color)] = [
-        ("purple", .purple), ("blue", .blue), ("pink", .pink), ("green", .green), ("orange", .orange), ("mint", .mint)
+        ("blue", appAccent("blue")), ("purple", appAccent("purple")), ("pink", appAccent("pink")),
+        ("green", appAccent("green")), ("orange", appAccent("orange")), ("mint", appAccent("mint"))
     ]
     var appearanceContent: some View {
         VStack(alignment: .leading, spacing: 0) {
             sectionHeader(i18n["settings.theme"])
             sectionCard {
-                HStack { Text(i18n["settings.dark_mode"]).font(.system(size: 11)); Spacer(); Toggle("", isOn: $useDarkMode).labelsHidden().toggleStyle(.glass) }
-                Text(i18n["settings.restart_hint"]).font(.system(size: 9)).foregroundStyle(.tertiary).padding(.top, 2)
+                VStack(spacing: 10) {
+                    HStack {
+                        Text(i18n["settings.follow_system"]).font(.system(size: 14.5))
+                        Spacer()
+                        Toggle("", isOn: $followSystemTheme).labelsHidden().toggleStyle(.switch).controlSize(.small)
+                    }
+                    Divider().opacity(0.3)
+                    HStack(alignment: .center) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(i18n["settings.day_mode"]).font(.system(size: 14.5))
+                            Text(i18n["settings.day_mode_hint"]).font(.system(size: 12)).foregroundStyle(.tertiary)
+                        }
+                        Spacer()
+                        Toggle("", isOn: $dayMode).labelsHidden().toggleStyle(.switch).controlSize(.small)
+                            .disabled(followSystemTheme)
+                            .opacity(followSystemTheme ? 0.4 : 1)
+                    }
+                }
             }
 
             sectionHeader(i18n["settings.accent_color"])
@@ -447,14 +345,14 @@ struct SettingsView: View {
             sectionCard {
                 VStack(spacing: 8) {
                     HStack {
-                        Text(i18n["settings.glass_blur"]).font(.system(size: 11)); Spacer()
+                        Text(i18n["settings.glass_blur"]).font(.system(size: 14.5)); Spacer()
                         Slider(value: $glassBlur, in: 0.3...1.0).frame(width: 120)
-                        Text(String(format: "%.1f", glassBlur)).font(.system(size: 9, design: .monospaced)).foregroundStyle(.tertiary).frame(width: 26, alignment: .trailing)
+                        Text(String(format: "%.1f", glassBlur)).font(.system(size: 12, design: .monospaced)).foregroundStyle(.tertiary).frame(width: 26, alignment: .trailing)
                     }
                     HStack {
-                        Text(i18n["settings.corner_radius"]).font(.system(size: 11)); Spacer()
+                        Text(i18n["settings.corner_radius"]).font(.system(size: 14.5)); Spacer()
                         Slider(value: $cornerRadius, in: 6...24, step: 1).frame(width: 120)
-                        Text(String(format: "%.0f", cornerRadius)).font(.system(size: 9, design: .monospaced)).foregroundStyle(.tertiary).frame(width: 24, alignment: .trailing)
+                        Text(String(format: "%.0f", cornerRadius)).font(.system(size: 12, design: .monospaced)).foregroundStyle(.tertiary).frame(width: 24, alignment: .trailing)
                     }
                 }
             }
@@ -472,8 +370,6 @@ struct SettingsView: View {
                 Divider().opacity(0.3).padding(.vertical, 6)
                 shortcutItem(i18n["shortcut.hide_all"], "⌘ ⇧ H")
                 Divider().opacity(0.3).padding(.vertical, 6)
-                shortcutItem(i18n["shortcut.ai_chat"], "⌘ ⇧ L")
-                Divider().opacity(0.3).padding(.vertical, 6)
                 shortcutItem(i18n["shortcut.switch_char"], "⌘ → / ←")
             }
         }
@@ -482,39 +378,75 @@ struct SettingsView: View {
     // MARK: - Row helpers
     func statusRow(_ l: String, _ v: String, _ c: Color) -> some View {
         HStack {
-            Text(l).font(.system(size: 11))
+            Text(l).font(.system(size: 14.5))
             Circle().fill(c).frame(width: 5, height: 5)
             Spacer()
-            Text(v).font(.system(size: 11)).foregroundStyle(.secondary)
+            Text(v).font(.system(size: 14.5)).foregroundStyle(.secondary)
         }
     }
     func labelRow(_ l: String, _ v: String) -> some View {
         HStack {
-            Text(l).font(.system(size: 11)); Spacer()
-            Text(v).font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+            Text(l).font(.system(size: 14.5)); Spacer()
+            Text(v).font(.system(size: 14.5, design: .monospaced)).foregroundStyle(.secondary)
         }
     }
     func aboutRow(_ l: String, _ v: String) -> some View {
         HStack {
-            Text(l).font(.system(size: 11)).foregroundStyle(.secondary); Spacer()
-            Text(v).font(.system(size: 11, design: .monospaced)).foregroundStyle(.tertiary)
+            Text(l).font(.system(size: 14.5)).foregroundStyle(.secondary); Spacer()
+            Text(v).font(.system(size: 14.5, design: .monospaced)).foregroundStyle(.tertiary)
         }
     }
     func labeledTF(_ l: String, _ b: Binding<String>) -> some View {
         HStack {
-            Text(l).font(.system(size: 11))
+            Text(l).font(.system(size: 14.5))
             Spacer()
-            TextField("", text: b).frame(width: 180).multilineTextAlignment(.trailing).font(.system(size: 11, design: .monospaced))
+            TextField("", text: b).frame(width: 180).multilineTextAlignment(.trailing).font(.system(size: 14.5, design: .monospaced))
         }
     }
     func shortcutItem(_ l: String, _ k: String) -> some View {
         HStack {
-            Text(l).font(.system(size: 11, design: .rounded))
+            Text(l).font(.system(size: 14.5, design: .rounded))
             Spacer()
-            Text(k).font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
+            Text(k).font(.system(size: 13, design: .monospaced)).foregroundStyle(.secondary)
                 .padding(.horizontal, 7).padding(.vertical, 2)
-                .background(RoundedRectangle(cr: 5).fill(.ultraThinMaterial))
+                .background(RoundedRectangle(cr: 5).fill(.primary.opacity(0.06)))
         }
+    }
+
+    // MARK: - 宠物库导入
+
+    private func importPetdexPets() {
+        guard !petdexImporting else { return }
+        petdexImporting = true
+        let pets = petdexPets
+        DispatchQueue.global().async {
+            var ok = 0
+            for pet in pets where PetdexImport.convert(pet) { ok += 1 }
+            DispatchQueue.main.async {
+                petdexImporting = false
+                viewModel.refreshCharacters()
+                viewModel.showToast("已导入 \(ok) 只宠物")
+            }
+        }
+    }
+
+    // MARK: - 启动召唤（多选）
+
+    private var defaultPetNames: [String] { DefaultPets.parse(defaultPetsRaw) }
+
+    private var defaultPetSummary: String {
+        let names = defaultPetNames
+        return names.isEmpty ? i18n["settings.default_pet_none"] : names.joined(separator: "、")
+    }
+
+    private func toggleDefaultPet(_ name: String) {
+        var names = defaultPetNames
+        if let i = names.firstIndex(of: name) {
+            names.remove(at: i)
+        } else {
+            names.append(name)
+        }
+        defaultPetsRaw = DefaultPets.join(names)
     }
 }
 
@@ -526,7 +458,7 @@ struct QRCodeSheet: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            Text(i18n["settings.support"]).font(.system(size: 16, weight: .semibold))
+            Text(i18n["settings.support"]).font(.system(size: 19.2, weight: .semibold))
                 .padding(.top, 8)
 
             if let imgURL = Bundle.main.url(forResource: "qrcode_author", withExtension: "png"),
@@ -534,30 +466,30 @@ struct QRCodeSheet: View {
                let nsImg = NSImage(data: data) {
                 Image(nsImage: nsImg)
                     .resizable()
+                    .interpolation(.high)
                     .scaledToFit()
-                    .frame(maxWidth: 260, maxHeight: 260)
+                    .frame(maxWidth: 320, maxHeight: 320)
                     .clipShape(RoundedRectangle(cr: 12))
                     .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
             } else {
                 VStack(spacing: 12) {
                     Image(systemName: "photo").font(.system(size: 48)).foregroundStyle(.secondary)
-                    Text(i18n["settings.qrcode_not_found"]).font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text(i18n["settings.qrcode_not_found"]).font(.system(size: 14.4)).foregroundStyle(.secondary)
                 }
-                .frame(width: 260, height: 260)
+                .frame(width: 320, height: 320)
             }
 
-            Text(i18n["settings.donate_thanks"]).font(.system(size: 11)).foregroundStyle(.secondary)
+            Text(i18n["settings.donate_thanks"]).font(.system(size: 14.5)).foregroundStyle(.secondary)
             Button(i18n["ui.close"]) { dismiss() }
-                .font(.system(size: 12))
-                .padding(.horizontal, 20).padding(.vertical, 6)
-                .background(RoundedRectangle(cr: 8).fill(.ultraThinMaterial))
-                .buttonStyle(.plain)
+                .font(.system(size: 14.4))
+                .buttonStyle(.glass)
+                .buttonBorderShape(.capsule)
                 .padding(.bottom, 16)
         }
-        .frame(width: 320)
-        .background(.ultraThinMaterial)
+        .frame(width: 380)
+        .background(.regularMaterial)
         .clipShape(RoundedRectangle(cr: 16))
-        .overlay(RoundedRectangle(cr: 16).strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
+        .overlay(RoundedRectangle(cr: 16).strokeBorder(.primary.opacity(0.06), lineWidth: 0.5))
         .shadow(color: .black.opacity(0.2), radius: 20, y: 8)
     }
 }

@@ -89,6 +89,96 @@
     "fr-FR": "Restaurer les animaux précédents",
     "es-ES": "Restaurar mascotas anteriores"
   },
+  "settings.default_pet": {
+    "zh-CN": "启动时召唤",
+    "zh-TW": "啟動時召喚",
+    "ja-JP": "起動時に召喚",
+    "en-US": "Summon on Launch",
+    "ko-KR": "시작 시 소환",
+    "de-DE": "Beim Start rufen",
+    "fr-FR": "Invoquer au démarrage",
+    "es-ES": "Invocar al iniciar"
+  },
+  "settings.default_pet_none": {
+    "zh-CN": "不召唤",
+    "zh-TW": "不召喚",
+    "ja-JP": "召喚しない",
+    "en-US": "Don't summon",
+    "ko-KR": "소환 안 함",
+    "de-DE": "Nicht rufen",
+    "fr-FR": "Ne pas invoquer",
+    "es-ES": "No invocar"
+  },
+  "settings.default_pet_hint": {
+    "zh-CN": "可勾选多只，启动时只召唤选中的角色，不会全部出现",
+    "zh-TW": "可勾選多隻，啟動時只召喚選中的角色，不會全部出現",
+    "ja-JP": "複数選択できます。起動時は選んだキャラだけが現れます",
+    "en-US": "Select several characters — only the checked ones appear on launch",
+    "ko-KR": "여러 개 선택할 수 있습니다. 시작 시 선택한 캐릭터만 나타납니다",
+    "de-DE": "Mehrfachauswahl möglich — beim Start erscheinen nur die gewählten",
+    "fr-FR": "Sélection multiple — seuls les personnages cochés apparaissent au démarrage",
+    "es-ES": "Selección múltiple: solo aparecen los personajes marcados al iniciar"
+  },
+  "settings.petdex": {
+    "zh-CN": "宠物库",
+    "zh-TW": "寵物庫",
+    "ja-JP": "ペットライブラリ",
+    "en-US": "Pet Library",
+    "ko-KR": "펫 라이브러리",
+    "de-DE": "Pet-Bibliothek",
+    "fr-FR": "Bibliothèque",
+    "es-ES": "Biblioteca"
+  },
+  "settings.petdex_local": {
+    "zh-CN": "本机 Petdex 宠物",
+    "zh-TW": "本機 Petdex 寵物",
+    "ja-JP": "ローカルの Petdex ペット",
+    "en-US": "Local Petdex pets",
+    "ko-KR": "로컬 Petdex 펫",
+    "de-DE": "Lokale Petdex-Pets",
+    "fr-FR": "Pets Petdex locaux",
+    "es-ES": "Pets de Petdex locales"
+  },
+  "settings.petdex_import": {
+    "zh-CN": "导入",
+    "zh-TW": "匯入",
+    "ja-JP": "取り込む",
+    "en-US": "Import",
+    "ko-KR": "가져오기",
+    "de-DE": "Importieren",
+    "fr-FR": "Importer",
+    "es-ES": "Importar"
+  },
+  "settings.petdex_hint": {
+    "zh-CN": "扫描 ~/.petdex/pets 与 ~/.codex/pets，转换成可用角色",
+    "zh-TW": "掃描 ~/.petdex/pets 與 ~/.codex/pets，轉換成可用角色",
+    "ja-JP": "~/.petdex/pets と ~/.codex/pets を走査してキャラに変換",
+    "en-US": "Scans ~/.petdex/pets and ~/.codex/pets and converts them into characters",
+    "ko-KR": "~/.petdex/pets 와 ~/.codex/pets 를 스캔해 캐릭터로 변환합니다",
+    "de-DE": "Durchsucht ~/.petdex/pets und ~/.codex/pets und wandelt sie um",
+    "fr-FR": "Analyse ~/.petdex/pets et ~/.codex/pets puis les convertit",
+    "es-ES": "Analiza ~/.petdex/pets y ~/.codex/pets y los convierte"
+  },
+  "pets.reveal": {
+    "zh-CN": "在 Finder 中显示",
+    "zh-TW": "在 Finder 中顯示",
+    "ja-JP": "Finder で表示",
+    "en-US": "Show in Finder",
+    "ko-KR": "Finder에서 보기",
+    "de-DE": "Im Finder zeigen",
+    "fr-FR": "Afficher dans le Finder",
+    "es-ES": "Mostrar en Finder"
+  },
+  "pets.dismiss": {
+    "zh-CN": "收回",
+    "zh-TW": "收回",
+    "ja-JP": "しまう",
+    "en-US": "Dismiss",
+    "ko-KR": "되돌리기",
+    "de-DE": "Zurückholen",
+    "fr-FR": "Ranger",
+    "es-ES": "Retirar"
+  },
   "settings.system_status": {
     "zh-CN": "系统状态",
     "zh-TW": "系統狀態",
@@ -148,6 +238,36 @@
     "de-DE": "Dunkelmodus",
     "fr-FR": "Mode sombre",
     "es-ES": "Modo oscuro"
+  },
+  "settings.follow_system": {
+    "zh-CN": "跟随系统外观",
+    "zh-TW": "跟隨系統外觀",
+    "ja-JP": "システムに従う",
+    "en-US": "Follow System",
+    "ko-KR": "시스템 따르기",
+    "de-DE": "System folgen",
+    "fr-FR": "Suivre le système",
+    "es-ES": "Seguir sistema"
+  },
+  "settings.day_mode": {
+    "zh-CN": "日间模式",
+    "zh-TW": "日間模式",
+    "ja-JP": "ライトモード",
+    "en-US": "Day Mode",
+    "ko-KR": "라이트 모드",
+    "de-DE": "Tagmodus",
+    "fr-FR": "Mode clair",
+    "es-ES": "Modo claro"
+  },
+  "settings.day_mode_hint": {
+    "zh-CN": "关闭后切换为深色模式",
+    "zh-TW": "關閉後切換為深色模式",
+    "ja-JP": "オフにするとダークモード",
+    "en-US": "Turn off to switch to dark mode",
+    "ko-KR": "끄면 다크 모드로 전환",
+    "de-DE": "Aus = Dunkelmodus",
+    "fr-FR": "Désactivé = mode sombre",
+    "es-ES": "Desactivado = modo oscuro"
   },
   "settings.ai_settings": {
     "zh-CN": "AI 配置",
@@ -1159,16 +1279,6 @@
     "fr-FR": "Thème",
     "es-ES": "Tema"
   },
-  "settings.follow_system": {
-    "zh-CN": "跟随系统外观",
-    "zh-TW": "跟隨系統外觀",
-    "ja-JP": "システムに従う",
-    "en-US": "Follow System",
-    "ko-KR": "시스템 따르기",
-    "de-DE": "System folgen",
-    "fr-FR": "Suivre le système",
-    "es-ES": "Seguir sistema"
-  },
   "settings.restart_hint": {
     "zh-CN": "应用重启后生效",
     "zh-TW": "應用重啟後生效",
@@ -1928,16 +2038,6 @@
     "de-DE": "Kirby",
     "fr-FR": "Kirby",
     "es-ES": "Kirby"
-  },
-  "char.未闻花名": {
-    "zh-CN": "未闻花名",
-    "zh-TW": "未聞花名",
-    "ja-JP": "あの日見た花の名前を僕達はまだ知らない。",
-    "en-US": "Anohana",
-    "ko-KR": "그날 본 꽃의 이름을 우리는 아직 모른다",
-    "de-DE": "Anohana",
-    "fr-FR": "Anohana",
-    "es-ES": "Anohana"
   },
   "char.贝吉塔": {
     "zh-CN": "贝吉塔",
@@ -2790,14 +2890,14 @@
     "es-ES": "Versión {version}"
   },
   "about.tagline": {
-    "zh-CN": "AI 桌面宠物 · 本地 LLM 推理 · SwiftUI 原生体验",
-    "zh-TW": "AI 桌面寵物 · 本地 LLM 推理 · SwiftUI 原生體驗",
-    "en-US": "AI Desktop Pet · Local LLM · Native SwiftUI",
-    "ja-JP": "AI デスクトップペット · ローカルLLM · ネイティブSwiftUI",
-    "ko-KR": "AI 데스크톱 펫 · 로컬 LLM · 네이티브 SwiftUI",
-    "de-DE": "AI Desktop Haustier · Lokales LLM · Natives SwiftUI",
-    "fr-FR": "Animal de Compagnie IA · LLM Local · SwiftUI Natif",
-    "es-ES": "Mascota IA de Escritorio · LLM Local · SwiftUI Nativo"
+    "zh-CN": "桌面宠物 · Liquid Glass · SwiftUI 原生体验",
+    "zh-TW": "桌面寵物 · Liquid Glass · SwiftUI 原生體驗",
+    "en-US": "Desktop Pet · Liquid Glass · Native SwiftUI",
+    "ja-JP": "デスクトップペット · Liquid Glass · ネイティブSwiftUI",
+    "ko-KR": "데스크톱 펫 · Liquid Glass · 네이티브 SwiftUI",
+    "de-DE": "Desktop-Haustier · Liquid Glass · Natives SwiftUI",
+    "fr-FR": "Animal de Compagnie · Liquid Glass · SwiftUI Natif",
+    "es-ES": "Mascota de Escritorio · Liquid Glass · SwiftUI Nativo"
   },
   "settings.lang_auto": {
     "zh-CN": "🌐 自动（跟随系统）",
@@ -3038,5 +3138,175 @@
     "de-DE": "Alle aktiven Downloads abbrechen",
     "fr-FR": "Annuler tous les téléchargements actifs",
     "es-ES": "Cancelar todas las descargas activas"
+  },
+  "settings.agent": {
+    "zh-CN": "Agent 聯動",
+    "zh-TW": "Agent 聯動",
+    "ja-JP": "エージェント連携",
+    "en-US": "Agent Link",
+    "ko-KR": "에이전트 연동",
+    "de-DE": "Agent-Kopplung",
+    "fr-FR": "Liaison agent",
+    "es-ES": "Vínculo de agente"
+  },
+  "settings.agent_enable": {
+    "zh-CN": "接收 Agent 事件並觸發動作",
+    "zh-TW": "接收 Agent 事件並觸發動作",
+    "ja-JP": "エージェントのイベントで動作を切り替える",
+    "en-US": "React to agent events",
+    "ko-KR": "에이전트 이벤트에 반응",
+    "de-DE": "Auf Agent-Ereignisse reagieren",
+    "fr-FR": "Réagir aux événements de l'agent",
+    "es-ES": "Reaccionar a eventos del agente"
+  },
+  "settings.agent_off": {
+    "zh-CN": "未開啟",
+    "zh-TW": "未開啟",
+    "ja-JP": "停止中",
+    "en-US": "Off",
+    "ko-KR": "꺼짐",
+    "de-DE": "Aus",
+    "fr-FR": "Désactivé",
+    "es-ES": "Apagado"
+  },
+  "settings.agent_install": {
+    "zh-CN": "安裝 Claude Code Hook",
+    "zh-TW": "安裝 Claude Code Hook",
+    "ja-JP": "Claude Code Hook を導入",
+    "en-US": "Install Claude Code hook",
+    "ko-KR": "Claude Code 훅 설치",
+    "de-DE": "Claude-Code-Hook installieren",
+    "fr-FR": "Installer le hook Claude Code",
+    "es-ES": "Instalar hook de Claude Code"
+  },
+  "settings.agent_reinstall": {
+    "zh-CN": "重新安裝 Hook",
+    "zh-TW": "重新安裝 Hook",
+    "ja-JP": "Hook を再導入",
+    "en-US": "Reinstall hook",
+    "ko-KR": "훅 재설치",
+    "de-DE": "Hook neu installieren",
+    "fr-FR": "Réinstaller le hook",
+    "es-ES": "Reinstalar hook"
+  },
+  "settings.agent_remove": {
+    "zh-CN": "移除",
+    "zh-TW": "移除",
+    "ja-JP": "削除",
+    "en-US": "Remove",
+    "ko-KR": "제거",
+    "de-DE": "Entfernen",
+    "fr-FR": "Retirer",
+    "es-ES": "Quitar"
+  },
+  "settings.agent_removed": {
+    "zh-CN": "已移除 Hook",
+    "zh-TW": "已移除 Hook",
+    "ja-JP": "Hook を削除しました",
+    "en-US": "Hook removed",
+    "ko-KR": "훅을 제거했습니다",
+    "de-DE": "Hook entfernt",
+    "fr-FR": "Hook retiré",
+    "es-ES": "Hook eliminado"
+  },
+  "settings.agent_test": {
+    "zh-CN": "試一下",
+    "zh-TW": "試一下",
+    "ja-JP": "テスト",
+    "en-US": "Test",
+    "ko-KR": "테스트",
+    "de-DE": "Testen",
+    "fr-FR": "Tester",
+    "es-ES": "Probar"
+  },
+  "settings.agent_hint": {
+    "zh-CN": "開啟後本機 17523 埠接收事件：思考時坐下、跑工具時奔跑、結束時起身。Hook 會寫入 ~/.claude/settings.json（自動備份）.",
+    "zh-TW": "開啟後本機 17523 埠接收事件：思考時坐下、跑工具時奔跑、結束時起身。Hook 會寫入 ~/.claude/settings.json（自動備份）.",
+    "ja-JP": "有効にすると localhost:17523 でイベントを受信します。思考中は座り、ツール実行中は走り、完了で立ち上がります。Hook は ~/.claude/settings.json に書き込まれます（自動バックアップ）。",
+    "en-US": "Listens on localhost:17523. Sits while thinking, runs during tool use, stands up when done. The hook is merged into ~/.claude/settings.json with an automatic backup.",
+    "ko-KR": "켜면 localhost:17523에서 이벤트를 받습니다. 생각할 때 앉고, 도구 실행 중에는 달리고, 끝나면 일어납니다. 훅은 ~/.claude/settings.json에 기록됩니다(자동 백업).",
+    "de-DE": "Lauscht auf localhost:17523: setzt sich beim Denken, rennt bei Tool-Nutzung, steht am Ende auf. Der Hook wird in ~/.claude/settings.json eingetragen (automatisches Backup).",
+    "fr-FR": "Écoute sur localhost:17523 : s'assoit en réfléchissant, court pendant les outils, se lève à la fin. Le hook est fusionné dans ~/.claude/settings.json (sauvegarde automatique).",
+    "es-ES": "Escucha en localhost:17523: se sienta al pensar, corre durante las herramientas y se levanta al terminar. El hook se añade a ~/.claude/settings.json (copia de seguridad automática)."
+  },
+  "settings.petdex_online": {
+    "zh-CN": "在線圖庫",
+    "zh-TW": "在線圖庫",
+    "ja-JP": "オンライン図鑑",
+    "en-US": "Online gallery",
+    "ko-KR": "온라인 갤러리",
+    "de-DE": "Online-Galerie",
+    "fr-FR": "Galerie en ligne",
+    "es-ES": "Galería en línea"
+  },
+  "gallery.search": {
+    "zh-CN": "搜尋寵物…",
+    "zh-TW": "搜尋寵物…",
+    "ja-JP": "ペットを検索…",
+    "en-US": "Search pets…",
+    "ko-KR": "펫 검색…",
+    "de-DE": "Pet suchen…",
+    "fr-FR": "Rechercher…",
+    "es-ES": "Buscar mascotas…"
+  },
+  "gallery.close": {
+    "zh-CN": "關閉",
+    "zh-TW": "關閉",
+    "ja-JP": "閉じる",
+    "en-US": "Close",
+    "ko-KR": "닫기",
+    "de-DE": "Schließen",
+    "fr-FR": "Fermer",
+    "es-ES": "Cerrar"
+  },
+  "gallery.retry": {
+    "zh-CN": "重試",
+    "zh-TW": "重試",
+    "ja-JP": "再試行",
+    "en-US": "Retry",
+    "ko-KR": "다시 시도",
+    "de-DE": "Erneut",
+    "fr-FR": "Réessayer",
+    "es-ES": "Reintentar"
+  },
+  "gallery.count": {
+    "zh-CN": "共",
+    "zh-TW": "共",
+    "ja-JP": "合計",
+    "en-US": "Total",
+    "ko-KR": "총",
+    "de-DE": "Gesamt",
+    "fr-FR": "Total",
+    "es-ES": "Total"
+  },
+  "gallery.install": {
+    "zh-CN": "安裝",
+    "zh-TW": "安裝",
+    "ja-JP": "導入",
+    "en-US": "Install",
+    "ko-KR": "설치",
+    "de-DE": "Installieren",
+    "fr-FR": "Installer",
+    "es-ES": "Instalar"
+  },
+  "gallery.installing": {
+    "zh-CN": "安裝中…",
+    "zh-TW": "安裝中…",
+    "ja-JP": "導入中…",
+    "en-US": "Installing…",
+    "ko-KR": "설치 중…",
+    "de-DE": "Installiere…",
+    "fr-FR": "Installation…",
+    "es-ES": "Instalando…"
+  },
+  "gallery.installed": {
+    "zh-CN": "已安裝",
+    "zh-TW": "已安裝",
+    "ja-JP": "導入済み",
+    "en-US": "Installed",
+    "ko-KR": "설치됨",
+    "de-DE": "Installiert",
+    "fr-FR": "Installé",
+    "es-ES": "Instalado"
   }
 }

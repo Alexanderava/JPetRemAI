@@ -35,7 +35,7 @@ struct GlassCard<Content: View>: View {
             Text("Glass Card")
                 .font(.system(size: 20, weight: .semibold))
             Text("This card uses .ultraThinMaterial with a subtle glass border and shadow.")
-                .font(.system(size: 13))
+                .font(.system(size: 15.6))
                 .foregroundStyle(.secondary)
         }
     }

@@ -1,15 +1,15 @@
 #!/bin/bash
 # ═══════════════════════════════════════════════════════════════════
-# JPetRemAI v6 — SwiftUI + ShimejiEE 桌面宠物 AI 应用
+# JPetRemAI v6 — SwiftUI + ShimejiEE 桌面宠物应用
 # ═══════════════════════════════════════════════════════════════════
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SRC="$SCRIPT_DIR/Sources/JPetRemAI"
-OUT="$SCRIPT_DIR/output"
+OUT="${OUT_DIR:-$SCRIPT_DIR/output}"
 ENGINE="$SCRIPT_DIR/engine"
 APP_NAME="JPetRemAI"
-BUNDLE_ID="com.jpetrem.app.v6"
+BUNDLE_ID="com.jpetrem.app.v5"
 VERSION="6.0.2"
 APP_BUNDLE="$OUT/$APP_NAME.app"
 
@@ -41,7 +41,7 @@ echo "   源文件: $(echo "$SWIFT_FILES" | wc -l | tr -d ' ') 个"
 EXECUTABLE="$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 swiftc -sdk "$SWIFT_SDK" -target arm64-apple-macos26 \
   -framework SwiftUI -framework AppKit -framework Foundation \
-  -framework Combine -framework UserNotifications \
+  -framework Combine -framework UserNotifications -framework Carbon \
   -parse-as-library -o "$EXECUTABLE" $SWIFT_FILES
 
 echo "   ✅ 编译完成: $(du -sh "$EXECUTABLE" | cut -f1)"
@@ -55,41 +55,55 @@ cp "$SRC/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
 echo ""
 echo ">>> [3] 复制资源..."
 
-# ShimejiEE 引擎
-if [ -d "$ENGINE" ]; then
-    cp "$ENGINE/ShimejiEE.jar" "$APP_BUNDLE/Contents/Resources/"
-    cp "$ENGINE/flatlaf-3.5.1.jar" "$APP_BUNDLE/Contents/Resources/"
-    cp -R "$ENGINE/lib/" "$APP_BUNDLE/Contents/Resources/lib/" 2>/dev/null
-    cp -R "$ENGINE/conf/" "$APP_BUNDLE/Contents/Resources/conf/" 2>/dev/null
-    cp -R "$ENGINE/img/" "$APP_BUNDLE/Contents/Resources/img/" 2>/dev/null
-    echo "   ✅ ShimejiEE 引擎 ($(ls "$ENGINE/img/" | wc -l | tr -d ' ') 角色)"
+# ShimejiEE 引擎（engine/ 缺资源时回退到已安装的 App，保证重建后仍可运行）
+RES_DIR="$ENGINE"
+JRE_DIR="$ENGINE/jre"
+INSTALLED="/Users/chenxing/Desktop/JPetRemAI.app/Contents"
+if [ ! -f "$RES_DIR/ShimejiEE.jar" ] && [ -f "$INSTALLED/Resources/ShimejiEE.jar" ]; then
+    echo "   ⚠️  engine/ 缺少引擎文件，改用已安装的 App 作为资源源"
+    RES_DIR="$INSTALLED/Resources"
+    JRE_DIR="$INSTALLED/Java"
 fi
 
-# llama.cpp AI 推理引擎 (llama-server + dylibs, arm64)
-if [ -d "$ENGINE/llama" ] && [ -f "$ENGINE/llama/bin/llama-server" ]; then
-    rm -rf "$APP_BUNDLE/Contents/Resources/llama" 2>/dev/null
-    cp -R "$ENGINE/llama/" "$APP_BUNDLE/Contents/Resources/llama/"
-    echo "   ✅ llama-server ($(du -sh "$ENGINE/llama" | cut -f1))"
+if [ -d "$RES_DIR" ]; then
+    cp "$RES_DIR/ShimejiEE.jar" "$APP_BUNDLE/Contents/Resources/"
+    cp "$RES_DIR/flatlaf-3.5.1.jar" "$APP_BUNDLE/Contents/Resources/"
+    cp -R "$RES_DIR/lib/" "$APP_BUNDLE/Contents/Resources/lib/" 2>/dev/null
+    cp -R "$RES_DIR/conf/" "$APP_BUNDLE/Contents/Resources/conf/" 2>/dev/null
+    cp -R "$RES_DIR/img/" "$APP_BUNDLE/Contents/Resources/img/" 2>/dev/null
+    echo "   ✅ ShimejiEE 引擎 ($(ls "$RES_DIR/img/" | wc -l | tr -d ' ') 角色)"
 fi
 
-# 内置 Python3.12 + MLX (Apple Silicon AI 引擎)
-if [ -d "$ENGINE/python3" ] && [ -f "$ENGINE/python3/bin/python3.12" ]; then
-    rm -rf "$APP_BUNDLE/Contents/Resources/python3" 2>/dev/null
-    cp -R "$ENGINE/python3/" "$APP_BUNDLE/Contents/Resources/python3/"
-    chmod +x "$APP_BUNDLE/Contents/Resources/python3/bin/python3.12" 2>/dev/null || true
-    echo "   ✅ Python3.12 + MLX ($(du -sh "$ENGINE/python3" | cut -f1))"
+# 引擎补丁：新角色从屏幕水平中央的上方落下（Configuration.spawnX 改为居中）
+JAVA_SRC="$SCRIPT_DIR/Sources/custom/java"
+if [ -f "$JAVA_SRC/com/group_finity/mascot/config/Configuration.java" ]; then
+    JAVAC_BIN="${JAVAC_BIN:-$(command -v javac || true)}"
+    if [ -n "$JAVAC_BIN" ]; then
+        PATCH_OUT=$(mktemp -d)
+        if "$JAVAC_BIN" --release 17 -cp "$APP_BUNDLE/Contents/Resources/ShimejiEE.jar" -d "$PATCH_OUT" \
+             $(find "$JAVA_SRC" -name "*.java") 2>/dev/null; then
+            ( cd "$PATCH_OUT" && "$(dirname "$JAVAC_BIN")/jar" uf \
+                "$APP_BUNDLE/Contents/Resources/ShimejiEE.jar" . 2>/dev/null ) && \
+                echo "   ✅ 引擎补丁：居中落下 + act 行为命令"
+        else
+            echo "   ⚠️ 引擎补丁编译失败，使用原版 jar"
+        fi
+        rm -rf "$PATCH_OUT"
+    else
+        echo "   ⚠️ 未找到 javac（需 JDK 17），跳过引擎补丁"
+    fi
 fi
 
 # JRE
-if [ -d "$ENGINE/jre" ]; then
+if [ -d "$JRE_DIR" ]; then
     rm -rf "$APP_BUNDLE/Contents/Java" 2>/dev/null
-    cp -R "$ENGINE/jre/" "$APP_BUNDLE/Contents/Java/"
+    cp -R "$JRE_DIR/" "$APP_BUNDLE/Contents/Java/"
     echo "   ✅ JRE"
 fi
 
 # StartupLoader
-if [ -f "$ENGINE/StartupLoader.class" ]; then
-    cp "$ENGINE/StartupLoader.class" "$APP_BUNDLE/Contents/Resources/" && echo "   ✅ StartupLoader"
+if [ -f "$RES_DIR/StartupLoader.class" ]; then
+    cp "$RES_DIR/StartupLoader.class" "$APP_BUNDLE/Contents/Resources/" && echo "   ✅ StartupLoader"
 elif [ -x "$APP_BUNDLE/Contents/Java/Home/bin/javac" ] && [ -f "$SCRIPT_DIR/Sources/custom/StartupLoader.java" ]; then
     CP="$APP_BUNDLE/Contents/Resources/ShimejiEE.jar"
     TMPD=$(mktemp -d)
@@ -125,7 +139,6 @@ chmod -R a+rX "$APP_BUNDLE"
 chmod +x "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 find "$APP_BUNDLE/Contents/Java/Home/bin" -type f -exec chmod +x {} \; 2>/dev/null || true
 find "$APP_BUNDLE/Contents/Resources" -name "*.dylib" -exec chmod +x {} \; 2>/dev/null || true
-chmod +x "$APP_BUNDLE/Contents/Resources/llama/bin/llama-server" 2>/dev/null || true
 echo "   ✅ 完成"
 
 # ── 7. 签名 ──

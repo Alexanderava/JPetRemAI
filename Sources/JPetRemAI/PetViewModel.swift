@@ -100,18 +100,18 @@ class PetViewModel: ObservableObject {
     @Published var maxTokens: Int = -1
     @Published var seed: Int = -1
     @Published var temperature: Double = 0.7
-    @Published var downloadManager = ModelDownloadManager.shared
+    var downloadManager: ModelDownloadManager { .shared }
 
     private var cancellables = Set<AnyCancellable>()
     private var imgBase: String {
         Bundle.main.bundlePath + "/Contents/Resources/img"
     }
 
+    private var didRestorePets = false
+
     init() {
         loadCharacters()
         setupNotifications()
-        scanDownloadedModels()
-        loadConversations()
     }
 
     // ── 从 app bundle 扫描真实角色 ──
@@ -145,7 +145,7 @@ class PetViewModel: ObservableObject {
                 ))
             }
         }
-        characters.sort { $0.name < $1.name }
+        characters = sortedCharacters(characters)
     }
 
     /// 扫描所有角色目录
@@ -169,8 +169,25 @@ class PetViewModel: ObservableObject {
             } else { iconPath = nil }
             chars.append(Character(name: name, iconPath: iconPath, isActive: false, summonedCount: 0))
         }
-        chars.sort { $0.name < $1.name }
-        return chars
+        return sortedCharacters(chars)
+    }
+
+    /// 蕾姆、拉姆固定排在最前，其余按名称排序
+    private func sortedCharacters(_ list: [Character]) -> [Character] {
+        list.sorted { a, b in
+            let ra = characterRank(a.name)
+            let rb = characterRank(b.name)
+            if ra != rb { return ra < rb }
+            return a.name.localizedStandardCompare(b.name) == .orderedAscending
+        }
+    }
+
+    private func characterRank(_ name: String) -> Int {
+        switch name {
+        case "蕾姆": return 0
+        case "拉姆": return 1
+        default: return 2
+        }
     }
 
     private var fallbackCharacters: [Character] {
@@ -213,6 +230,7 @@ class PetViewModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 self?.engineStatus = .running
+                self?.summonDefaultPetIfNeeded()
             }
             .store(in: &cancellables)
 
@@ -222,6 +240,66 @@ class PetViewModel: ObservableObject {
                 self?.engineStatus = .error
             }
             .store(in: &cancellables)
+
+        NotificationCenter.default.publisher(for: .hotkeySummonRandom)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.summonRandomPet() }
+            .store(in: &cancellables)
+
+        NotificationCenter.default.publisher(for: .hotkeyHideAll)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.dismissAllPets() }
+            .store(in: &cancellables)
+
+        NotificationCenter.default.publisher(for: .hotkeyNextPet)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.switchPet(1) }
+            .store(in: &cancellables)
+
+        NotificationCenter.default.publisher(for: .hotkeyPreviousPet)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.switchPet(-1) }
+            .store(in: &cancellables)
+    }
+
+    // MARK: - 角色恢复
+
+    // MARK: - 启动时召唤的默认角色
+
+    /// 记录当前已召唤的角色（供状态展示与后续扩展）
+    private func saveActivePets() {
+        UserDefaults.standard.set(characters.filter(\.isActive).map(\.name), forKey: "activePetNames")
+    }
+
+    /// 启动后只召唤设置里选中的这几只；空列表表示不召唤
+    /// 角色由引擎按 ActiveShimeji 直接加载，这里只等角色列表就绪后同步界面状态
+    func summonDefaultPetIfNeeded(retries: Int = 0) {
+        guard !didRestorePets else { return }
+
+        let names = DefaultPets.names
+        if names.isEmpty {
+            didRestorePets = true
+            return
+        }
+
+        let matched = names.filter { name in characters.contains { $0.name == name } }
+        if !matched.isEmpty {
+            didRestorePets = true
+            for name in matched {
+                if let idx = characters.firstIndex(where: { $0.name == name }) {
+                    characters[idx].isActive = true
+                    characters[idx].summonedCount += 1
+                }
+            }
+            saveActivePets()
+        } else if retries < 40 {
+            // 角色列表还没加载完，稍后重试
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.summonDefaultPetIfNeeded(retries: retries + 1)
+            }
+        } else {
+            didRestorePets = true
+        }
     }
 
     // MARK: - Computed
@@ -374,6 +452,7 @@ class PetViewModel: ObservableObject {
             activePetName = name
             showToast(I18NManager.shared["toast.summon_success"].replacingOccurrences(of: "{name}", with: name))
             Haptic.success()
+            saveActivePets()
         } else {
             showToast(I18NManager.shared["toast.summon_failed"].replacingOccurrences(of: "{info}", with: resp))
         }
@@ -386,6 +465,15 @@ class PetViewModel: ObservableObject {
             return
         }
         summonPet(random.name)
+    }
+
+    /// 快捷键切换角色：先收回当前角色，再召唤相邻角色
+    private func switchPet(_ offset: Int) {
+        guard !characters.isEmpty else { return }
+        let currentIndex = characters.firstIndex(where: { $0.isActive })
+        let nextIndex = ((currentIndex ?? -1) + offset + characters.count) % characters.count
+        if let cur = currentIndex { dismissPet(characters[cur].name) }
+        summonPet(characters[nextIndex].name)
     }
 
     func summonAllPets() {
@@ -402,6 +490,7 @@ class PetViewModel: ObservableObject {
     func dismissPet(_ name: String) {
         guard let idx = characters.firstIndex(where: { $0.name == name }) else { return }
         characters[idx].isActive = false
+        saveActivePets()
         if JavaBridge.shared.engineReady {
             if let resp = JavaBridge.shared.send("dismiss:\(name)"), resp.hasPrefix("OK") {
                 showToast(I18NManager.shared["toast.dismissed"].replacingOccurrences(of: "{name}", with: name))
@@ -420,6 +509,7 @@ class PetViewModel: ObservableObject {
         }
         let resp = JavaBridge.shared.send("dismissall")
         for i in characters.indices { characters[i].isActive = false }
+        saveActivePets()
         if let r = resp, r.hasPrefix("OK") {
             showToast(I18NManager.shared["toast.all_dismissed"])
         } else {
@@ -545,19 +635,12 @@ class PetViewModel: ObservableObject {
         let str = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "0"
         return (Int(str) ?? 0) / 1024
     }
-    func downloadModel(_ name: String, repo: String = "", opt: Any? = nil, fileName: String = "", mmprojRepo: String = "", mmprojFile: String = "") {
+    func downloadModel(_ name: String, repo: String = "", fileName: String = "", mmprojRepo: String = "", mmprojFile: String = "") {
         let safeRepo = repo.isEmpty ? (name.replacingOccurrences(of: " ", with: "-") + "/" + name.replacingOccurrences(of: " ", with: "-") + "-GGUF") : repo
         
         // Resolve quant label and download file name
-        let label: String
-        let dlFileName: String
-        if let qo = opt as? HFList.QuantOption {
-            label = qo.label
-            dlFileName = fileName.isEmpty ? (name.replacingOccurrences(of: " ", with: "-") + "-" + qo.fileSuffix) : fileName
-        } else {
-            label = "Q4_K_M"
-            dlFileName = fileName.isEmpty ? (name.replacingOccurrences(of: " ", with: "-")) + "-q4_k_m.gguf" : fileName
-        }
+        let label = "Q4_K_M"
+        let dlFileName = fileName.isEmpty ? (name.replacingOccurrences(of: " ", with: "-")) + "-q4_k_m.gguf" : fileName
         
         // 构造多镜像 URL 列表
         let urls = ModelDownloadManager.hfURLs(repo: safeRepo, file: dlFileName)
@@ -643,4 +726,8 @@ extension Notification.Name {
     static let showControlPanel = Notification.Name("showControlPanel")
     static let modelDownloadComplete = Notification.Name("modelDownloadComplete")
     static let llamaServerRunning = Notification.Name("llamaServerRunning")
+    static let hotkeySummonRandom = Notification.Name("hotkeySummonRandom")
+    static let hotkeyHideAll = Notification.Name("hotkeyHideAll")
+    static let hotkeyNextPet = Notification.Name("hotkeyNextPet")
+    static let hotkeyPreviousPet = Notification.Name("hotkeyPreviousPet")
 }

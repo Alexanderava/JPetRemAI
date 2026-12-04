@@ -43,7 +43,13 @@ final class I18NManager: ObservableObject {
 
     /// 取翻译，key 不存在时返回 key 本身
     func t(_ key: String) -> String {
-        translations[key]?[effectiveLang] ?? key
+        if let value = translations[key]?[effectiveLang] { return value }
+        // 角色名没有翻译时退回原名，别把 char. 前缀漏到界面上
+        if key.hasPrefix("char.") {
+            let raw = String(key.dropFirst(5))
+            return raw.hasPrefix("pd_") ? String(raw.dropFirst(3)) : raw
+        }
+        return key
     }
 
     /// 切换语言 + 通知所有视图刷新

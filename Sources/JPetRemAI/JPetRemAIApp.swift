@@ -8,19 +8,17 @@ import AppKit
 struct JPetRemAIApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var viewModel = PetViewModel()
-    @StateObject private var llama = LlamaBridge.shared
-    @StateObject private var mlx = MLXBridge.shared
     @StateObject private var i18n = I18NManager.shared
 
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .environmentObject(viewModel)
-                .environmentObject(llama)
-                .environmentObject(mlx)
                 .environmentObject(i18n)
         }
         .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1000, height: 700)
+        .windowResizability(.contentMinSize)
     }
 }
 
@@ -28,14 +26,24 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Dock 图标由 Info.plist CFBundleIconFile 自动加载（macOS 原生圆角遮罩）
 
+        // 校正开机自启动配置（App 被移动后重建 LaunchAgent）
+        LaunchAtLogin.syncWithPreference()
+
+        // 注册全局快捷键
+        HotKeyManager.shared.install()
+
         // 启动 ShimejiEE 宠物引擎（后台，秒开）
+        // 先把「启动时召唤」写进引擎配置，避免引擎把全部角色都加载出来
+        let defaultPets = DefaultPets.names
         DispatchQueue.global().async {
+            JavaBridge.shared.applyActiveCharacters(defaultPets)
             JavaBridge.shared.startEngine()
         }
 
-        // 启动 AI 引擎
-        LlamaBridge.shared.scanModels()
-        LlamaBridge.shared.startServer()
+        // Agent 联动（默认关闭，仅在上次开启时恢复监听）
+        if UserDefaults.standard.bool(forKey: "agentBridgeEnabled") {
+            DispatchQueue.main.async { AgentBridge.shared.start() }
+        }
 
         // 窗口风格
         if let window = NSApplication.shared.windows.first {
@@ -50,9 +58,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        ModelDownloadManager.shared.cancelAllDownloads()
         JavaBridge.shared.stopEngine()
-        LlamaBridge.shared.stopServer()
-        MLXBridge.shared.stopServer()
     }
 }

@@ -3,6 +3,30 @@
 
 import Foundation
 
+/// 启动时自动召唤的角色（可多选）
+enum DefaultPets {
+    /// 以逗号串联存储，兼容中文名
+    static let storageKey = "defaultPetNames"
+    /// 首次安装时的默认值
+    static let fallback = "蕾姆,初音未来"
+
+    static var raw: String {
+        UserDefaults.standard.string(forKey: storageKey) ?? fallback
+    }
+
+    static var names: [String] { parse(raw) }
+
+    static func parse(_ value: String) -> [String] {
+        value.split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
+    static func join(_ names: [String]) -> String {
+        names.joined(separator: ",")
+    }
+}
+
 final class JavaBridge {
     static let shared = JavaBridge()
 
@@ -114,13 +138,37 @@ final class JavaBridge {
     }
 
     func stopEngine() {
-        guard let proc = process else { return }
         engineStopRequested = true
-        proc.terminate()
-        DispatchQueue.global().asyncAfter(deadline: .now() + 1.5) {
-            if proc.isRunning { proc.interrupt() }
-        }
+        process?.terminate()
         process = nil
+        // 兜底：确保本机所有 JPetRemAI 引擎进程都被收掉，避免下次启动时桌面上多出一只
+        killExistingJavas()
+    }
+
+    /// 写入引擎启动时加载哪些角色（ActiveShimeji，URL 编码、以 / 分隔）
+    /// 必须在 startEngine 之前调用；空数组表示一只都不加载
+    func applyActiveCharacters(_ names: [String]) {
+        let res = Bundle.main.bundlePath + "/Contents/Resources"
+        let settingsPath = res + "/conf/settings.properties"
+        guard var props = try? String(contentsOfFile: settingsPath, encoding: .utf8) else { return }
+
+        let encoded = names
+            .map { $0.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? $0 }
+            .map { $0 + "/" }
+            .joined()
+
+        if props.range(of: "ActiveShimeji=.*", options: .regularExpression) != nil {
+            props = props.replacingOccurrences(
+                of: "ActiveShimeji=.*",
+                with: "ActiveShimeji=" + encoded,
+                options: .regularExpression
+            )
+        } else {
+            if !props.hasSuffix("\n") { props += "\n" }
+            props += "ActiveShimeji=" + encoded + "\n"
+        }
+        try? props.write(toFile: settingsPath, atomically: true, encoding: .utf8)
+        print("[Bridge] 🎭 ActiveShimeji → \(names.isEmpty ? "(none)" : names.joined(separator: ","))")
     }
 
     /// Set engine language + restart if running
@@ -136,6 +184,7 @@ final class JavaBridge {
             try? props.write(toFile: settingsPath, atomically: true, encoding: .utf8)
         }
         // Restart engine to apply new language
+        applyActiveCharacters(DefaultPets.names)
         stopEngine()
         DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) { [weak self] in
             self?.startEngine()
@@ -184,11 +233,16 @@ final class JavaBridge {
     }
 
     private func killExistingJavas() {
-        let p = Process()
-        p.launchPath = "/usr/bin/pkill"
-        // 仅 kill 本 App bundle 内的 ShimejiEE 进程（避免误杀同名 jar 的外部 Java 进程）
-        p.arguments = ["-9", "-f", "\(Bundle.main.bundlePath).*ShimejiEE.jar"]
-        try? p.run(); p.waitUntilExit()
+        // 关键：不限定 bundle 路径。桌面版、构建目录版、旧副本可能同时存在，
+        // 旧引擎残留会在桌面上多留一只角色，看起来就像「启动召唤了两只」。
+        // 用「JPetRemAI ... StartupLoader」模式可覆盖任意路径的引擎进程。
+        for pattern in ["JPetRemAI.*StartupLoader", "JPetRemAI.*ShimejiEE\\.jar"] {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
+            p.arguments = ["-9", "-f", pattern]
+            try? p.run()
+            p.waitUntilExit()
+        }
     }
 }
 
