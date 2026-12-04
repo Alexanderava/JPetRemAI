@@ -19,6 +19,16 @@ struct JPetRemAIApp: App {
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1000, height: 700)
         .windowResizability(.contentMinSize)
+        .commands {
+            #if canImport(Sparkle)
+            CommandGroup(after: .appInfo) {
+                Button(I18NManager.shared["menu.check_update"]) {
+                    UpdaterModel.shared.check()
+                }
+                .keyboardShortcut("u", modifiers: .command)
+            }
+            #endif
+        }
     }
 }
 

@@ -3328,5 +3328,25 @@
     "de-DE": "Jetzt prüfen",
     "fr-FR": "Vérifier",
     "es-ES": "Comprobar"
+  },
+  "menu.check_update": {
+    "zh-CN": "檢查更新…",
+    "zh-TW": "檢查更新…",
+    "ja-JP": "アップデートを確認…",
+    "en-US": "Check for Updates…",
+    "ko-KR": "업데이트 확인…",
+    "de-DE": "Nach Updates suchen…",
+    "fr-FR": "Rechercher les mises à jour…",
+    "es-ES": "Buscar actualizaciones…"
+  },
+  "settings.petdex_link_hint": {
+    "zh-CN": "在瀏覽器打開 petdex.dev（5000+ 寵物）",
+    "zh-TW": "在瀏覽器打開 petdex.dev（5000+ 寵物）",
+    "ja-JP": "ブラウザで petdex.dev を開く（5000+ ペット）",
+    "en-US": "Open petdex.dev in your browser (5,000+ pets)",
+    "ko-KR": "브라우저에서 petdex.dev 열기 (5,000+ 펫)",
+    "de-DE": "petdex.dev im Browser öffnen (5.000+ Pets)",
+    "fr-FR": "Ouvrir petdex.dev dans le navigateur (5 000+ pets)",
+    "es-ES": "Abrir petdex.dev en el navegador (5.000+ mascotas)"
   }
 }

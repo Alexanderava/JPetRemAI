@@ -101,6 +101,23 @@ struct SettingsView: View {
             .padding(.horizontal, 12).padding(.top, 16).padding(.bottom, 6)
     }
 
+    /// 直接从 Bundle 读，避免版本号写死在代码里跟不上发布
+    private var appVersionString: String {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "—"
+        return "\(v) (build \(b))"
+    }
+
+    /// 构建日期 = 可执行文件的创建时间
+    private var buildDateString: String {
+        guard let exe = Bundle.main.executableURL,
+              let attrs = try? FileManager.default.attributesOfItem(atPath: exe.path),
+              let date = attrs[.creationDate] as? Date else { return "—" }
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: date)
+    }
+
     func sectionCard<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0) { content() }
             .padding(12)
@@ -203,7 +220,24 @@ struct SettingsView: View {
                         .buttonBorderShape(.capsule)
                         .controlSize(.small)
                 }
-                Text(i18n["settings.petdex_hint"]).font(.system(size: 12)).foregroundStyle(.tertiary).padding(.top, 2)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(i18n["settings.petdex_hint"])
+                        .font(.system(size: 12))
+                        .foregroundStyle(.tertiary)
+                    Spacer(minLength: 4)
+                    Link(destination: URL(string: "https://petdex.dev")!) {
+                        HStack(spacing: 3) {
+                            Image(systemName: "arrow.up.right.square")
+                                .font(.system(size: 10.5))
+                            Text("petdex.dev")
+                                .font(.system(size: 12, design: .monospaced))
+                        }
+                        .foregroundStyle(accent)
+                    }
+                    .buttonStyle(.plain)
+                    .help(i18n["settings.petdex_link_hint"])
+                }
+                .padding(.top, 2)
             }
             .onAppear { petdexPets = PetdexImport.scan() }
             .sheet(isPresented: $showGallery) { PetdexGalleryView() }
@@ -285,13 +319,13 @@ struct SettingsView: View {
 
             sectionHeader(i18n["settings.about"])
             sectionCard {
-                aboutRow(i18n["settings.version"], "6.1.0 (build 610)")
+                aboutRow(i18n["settings.version"], appVersionString)
                 Divider().opacity(0.3).padding(.vertical, 6)
                 aboutRow(i18n["settings.build_platform"], "macOS 26 · arm64")
                 Divider().opacity(0.3).padding(.vertical, 6)
                 aboutRow(i18n["settings.java_engine"], "OpenJDK 17")
                 Divider().opacity(0.3).padding(.vertical, 6)
-                aboutRow(i18n["settings.build_date"], i18n["settings.build_date_value"])
+                aboutRow(i18n["settings.build_date"], buildDateString)
                 #if canImport(Sparkle)
                 Divider().opacity(0.3).padding(.vertical, 6)
                 HStack {
