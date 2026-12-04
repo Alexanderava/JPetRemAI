@@ -14,7 +14,7 @@ set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 REPO_SLUG="Alexanderava/JPetRemAI"
-RAW_BASE="https://raw.githubusercontent.com/$REPO_SLUG/main"
+RAW_BASE="https://github.com/$REPO_SLUG/releases/latest/download"
 DL_BASE="https://github.com/$REPO_SLUG/releases/download"
 
 cd "$REPO_DIR"
@@ -98,9 +98,14 @@ p.write_text(xml, encoding="utf-8")
 print("▶ appcast.xml 已更新")
 PY
 
+# ── 5.5 把 appcast.xml 挂到 Release 上（Sparkle 的 SUFeedURL 指向它）──
+gh release upload "$TAG" appcast.xml -R "$REPO_SLUG" --clobber
+echo "▶ appcast 已上传为 Release 附件"
+
 # ── 6. 推送 ──
 git add appcast.xml
 git -c user.name="Alexanderava" -c user.email="xingrem@icloud.com" \
     commit -q -m "chore(update): appcast $VERSION (build $BUILD)" || true
 git push origin main
+curl -sL -m 20 "https://purge.jsdelivr.net/gh/$REPO_SLUG@main/appcast.xml" >/dev/null 2>&1 || true
 echo "✅ 完成：$RAW_BASE/appcast.xml"

@@ -7,11 +7,10 @@ SwiftUI + Liquid Glass front-end, ShimejiEE (Java) physics engine inside, self-c
 ![Platform](https://img.shields.io/badge/platform-macOS%2026%2B%20arm64-000000)
 ![Swift](https://img.shields.io/badge/Swift-5.x-FA7343)
 ![Java](https://img.shields.io/badge/Java-17-orange)
-![Release](https://img.shields.io/badge/release-v6.0.2-blue)
+![Release](https://img.shields.io/badge/release-v6.1.1-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-<img width="880" alt="JPetRemAI characters" src="https://github.com/user-attachments/assets/f5048787-74a6-4d7c-8bf1-103f9ba75c06" />
-<img width="1083" alt="JPetRemAI settings" src="https://github.com/user-attachments/assets/c17a4a86-74fd-46d6-8a1f-ecfb5b389c31" />
+![JPetRemAI](screenshots/main.png)
 
 <details>
 <summary>中文速览</summary>
