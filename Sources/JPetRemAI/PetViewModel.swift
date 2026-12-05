@@ -16,11 +16,20 @@ class PetViewModel: ObservableObject {
         var summonedCount: Int
     }
 
+    /// 对话气泡：id/timestamp 无初始值——解码（历史会话恢复）时保真，
+    /// 带 `= UUID()/= Date()` 初始值会让合成解码器忽略 JSON 值（时间戳全部变成解码时刻）
     struct ChatMessage: Identifiable, Codable {
-        let id = UUID()
+        let id: UUID
         let text: String
         let isUser: Bool
-        let timestamp = Date()
+        let timestamp: Date
+
+        init(text: String, isUser: Bool, id: UUID = UUID(), timestamp: Date = Date()) {
+            self.id = id
+            self.text = text
+            self.isUser = isUser
+            self.timestamp = timestamp
+        }
     }
 
     @Published var selectedTab: Tab = .characters

@@ -10,7 +10,7 @@ OUT="${OUT_DIR:-$SCRIPT_DIR/output}"
 ENGINE="$SCRIPT_DIR/engine"
 APP_NAME="JPetRemAI"
 BUNDLE_ID="com.jpetrem.app.v5"
-VERSION="6.2.0"
+VERSION="6.2.99"
 APP_BUNDLE="$OUT/$APP_NAME.app"
 
 echo "╔══════════════════════════════════════════════════════╗"
@@ -51,7 +51,7 @@ SWIFT_FILES=$(find "$SRC" -name "*.swift" -type f)
 echo "   源文件: $(echo "$SWIFT_FILES" | wc -l | tr -d ' ') 个"
 
 EXECUTABLE="$APP_BUNDLE/Contents/MacOS/$APP_NAME"
-swiftc -sdk "$SWIFT_SDK" -target arm64-apple-macos26 \
+swiftc -sdk "$SWIFT_SDK" -target arm64-apple-macos27 \
   -framework SwiftUI -framework AppKit -framework Foundation \
   -framework Combine -framework UserNotifications -framework Carbon \
   $SPARKLE_FLAGS \
@@ -104,6 +104,19 @@ if [ -f "$JAVA_SRC/com/group_finity/mascot/config/Configuration.java" ]; then
         rm -rf "$PATCH_OUT"
     else
         echo "   ⚠️ 未找到 javac（需 JDK 17），跳过引擎补丁"
+    fi
+fi
+
+# petdex 新行为名的菜单翻译（Cheer/Shy/Pose → 引擎 ResourceBundle）
+PROP_SRC="$SCRIPT_DIR/Sources/custom/properties"
+if [ -d "$PROP_SRC" ] && [ -f "$APP_BUNDLE/Contents/Resources/ShimejiEE.jar" ]; then
+    JAR_BIN="/usr/bin/jar"
+    [ -x "$JAR_BIN" ] || JAR_BIN="$(command -v jar || true)"
+    if [ -n "$JAR_BIN" ] && [ -x "$JAR_BIN" ]; then
+        ( cd "$PROP_SRC" && "$JAR_BIN" uf "$APP_BUNDLE/Contents/Resources/ShimejiEE.jar" \
+            behaviornames.properties behaviornames_zh_TW.properties \
+            behaviornames_zh_CN.properties behaviornames_ja.properties 2>/dev/null ) \
+            && echo "   ✅ 行为名翻译注入（Cheer/Shy/Pose）" || echo "   ⚠️ 翻译注入失败（不影响运行）"
     fi
 fi
 

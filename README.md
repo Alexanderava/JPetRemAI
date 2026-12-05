@@ -19,7 +19,7 @@ SwiftUI + Liquid Glass front-end, ShimejiEE (Java) physics engine inside, self-c
 
 - **17 只内置角色**，可同时召唤多只，支持开机默认召唤（默认蕾姆 + 初音未来）
 - **在线宠物图库**：接 petdex，5000+ 只一键安装
-- **Agent 联动**：Claude Code 干活时，桌宠会跟着坐下、奔跑、起身
+- **Agent 联动**：Claude Code / WorkBuddy / Codex / DeepSeek / Grok / 豆包等 agent 干活时，桌宠跟着坐下、奔跑、起身
 - **液态玻璃界面**，8 种语言，右键卡片可打开角色文件夹
 
 </details>
@@ -54,7 +54,20 @@ Your pet mirrors what the agent is doing. Opened in **Settings → Agent Link**,
 | `PreCompact` | lies down |
 | `Stop` | stands up |
 
-The app listens on `127.0.0.1:17523` (loopback only, no firewall prompt). One click installs `~/.claude/jpet-hook.sh` and merges the seven events into `~/.claude/settings.json` — the previous file is kept as `settings.json.jpetbak`, and **Remove** undoes it.
+The app listens on `127.0.0.1:17523` (loopback only, no firewall prompt). Settings → Agent 聯動 lists every detected coding agent:
+
+| Agent | Integration | Undo |
+|---|---|---|
+| **Claude Code** | writes `~/.claude/jpet-hook.sh` + merges 7 events into `~/.claude/settings.json` | `settings.json.jpetbak` kept, **Remove** restores |
+| **WorkBuddy** | same hooks format, into `~/.workbuddy/` | same |
+| **Codex** | takes over `notify` in `~/.codex/config.toml` and **chains the original notifier** (e.g. computer-use) so nothing is lost | backup at `config.toml.jpetbak` |
+| **Cursor** | writes `~/.cursor/hooks.json` — works for the editor Agent and `cursor-agent` CLI | same `.jpetbak` mechanism |
+| **DeepSeek Harness** | writes `~/.dsh/hooks.json`; **DSH needs the official bridge plugin first**: `npm i -g @deepseek-ai/dsh` then `dsh plugin --profile <profile> add @deepseek-ai/dsh-hooks-claude-code@$(dsh --version)` | same |
+| **Antigravity** | writes `~/.gemini/config/hooks.json`; hook replies `{"decision":"allow"}` per protocol (never auto-approves) | same |
+| **Muse (Meta)** | writes `~/.config/muse/jpet-hook.sh` + merges 7 events into `~/.config/muse/settings.json` (sets `schema_version: 1`, matcher `.*`); hook replies `{}` per Muse protocol | same |
+| anything else (Grok / 豆包 / scripts) | one-line universal hook: `curl -X POST http://127.0.0.1:17523/hook -H 'Content-Type: application/json' -d '{"event":"Stop"}'` | nothing is written to disk |
+
+Extra behaviors wired to agent events: **chase you when you submit a prompt**, **hop on computer-use actions** (`left_click` / `type` / `screenshot` / …), and **everyone naps** after 3 minutes without keyboard/mouse input (wakes up the moment you move).
 
 ### 🛒 Petdex gallery
 - **Local scan** of `~/.petdex/pets` and `~/.codex/pets`
@@ -66,6 +79,8 @@ The app listens on `127.0.0.1:17523` (loopback only, no firewall prompt). One cl
 ## 🚀 Install
 
 Download the latest `JPetRemAI.dmg` from [Releases](https://github.com/Alexanderava/JPetRemAI/releases), drag to `/Applications`, launch.
+
+> **First launch on a new Mac**: because the build is ad-hoc signed, Gatekeeper may say the app "can't be opened". Right-click the app → **Open** once, or run `xattr -cr /Applications/JPetRemAI.app` — after that it starts normally forever.
 
 Requires **macOS 26 (arm64)**. No Java, Homebrew or Python needed — the JRE is bundled.
 

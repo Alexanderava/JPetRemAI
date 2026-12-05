@@ -70,7 +70,12 @@ final class JavaBridge {
         proc.executableURL = URL(fileURLWithPath: javaBin)
         proc.arguments = [
             "-noverify",
-            "-Xmx512m", "-Xms64m",
+            // 堆压到 300MB 以内(22 要求):Xmx 硬顶 + 非堆收紧(CodeCache 默认 240m 太肥)
+            "-Xmx300m", "-Xms64m",
+            "-XX:ReservedCodeCacheSize=48m",
+            "-XX:MaxMetaspaceSize=96m",
+            "-XX:MaxDirectMemorySize=64m",
+            "-XX:G1PeriodicGCInterval=60000",
             "-Dapple.awt.UIElement=true",
             "-Dapple.laf.useScreenMenuBar=true",
             "-Dsun.java2d.opengl=true",
@@ -171,6 +176,35 @@ final class JavaBridge {
         print("[Bridge] 🎭 ActiveShimeji → \(names.isEmpty ? "(none)" : names.joined(separator: ","))")
     }
 
+    /// 分裂开关:改 conf/behaviors.xml 里 SplitIntoTwo 的随机频率（开=50 / 关=0）。
+    /// 必须在 startEngine 之前调用；运行中切换需重启 App（引擎启动时才读 behaviors.xml）。
+    /// 右键菜单的「分裂」不受此开关影响(它走 act: 命令,手动触发始终可用)。
+    /// 分裂开关:改 conf/behaviors.xml 里 SplitIntoTwo 的随机频率(开=50 / 关=0)。
+    /// ⚠️ behaviors.xml 是引擎启动时加载进内存的,运行中改磁盘不生效(实测 bug:
+    /// 关闭后宠物照样分裂)——所以改完文件后若引擎在跑,重启引擎热生效。
+    /// App 启动链在 startEngine 之前调用本方法,此时引擎未跑,不会多一次重启。
+    func applySplitSetting(enabled: Bool) {
+        let path = Bundle.main.bundlePath + "/Contents/Resources/conf/behaviors.xml"
+        guard let xml = try? String(contentsOfFile: path, encoding: .utf8) else { return }
+        let freq = enabled ? "50" : "0"
+        // 容忍 Name 与 Frequency 之间有其他属性
+        let updated = xml.replacingOccurrences(
+            of: "(<Behavior Name=\"SplitIntoTwo\"[^>]*?Frequency=\")[0-9]+(\")",
+            with: "$1\(freq)$2",
+            options: .regularExpression, range: xml.startIndex..<xml.endIndex
+        )
+        guard updated != xml else { return }
+        try? updated.write(toFile: path, atomically: true, encoding: .utf8)
+        print("[Bridge] 🧬 SplitIntoTwo Frequency → \(freq)")
+        // 引擎在跑 → 重启热生效(宠物会闪断重召)
+        if process != nil {
+            stopEngine()
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.startEngine()
+            }
+        }
+    }
+
     /// Set engine language + restart if running
     func setLanguage(_ langCode: String) {
         let res = Bundle.main.bundlePath + "/Contents/Resources"
@@ -211,7 +245,7 @@ final class JavaBridge {
         }
         guard r == 0 else { return nil }
 
-        var tv = timeval(tv_sec: 2, tv_usec: 0)
+        var tv = timeval(tv_sec: 0, tv_usec: 600_000)   // 0.6s(原 2s 会拖死轮询线程)
         setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
 
         let data = (cmd + "\n").data(using: .utf8) ?? Data()

@@ -12,7 +12,13 @@ struct SettingsView: View {
     @AppStorage("dayMode") private var dayMode = true
     @AppStorage(DefaultPets.storageKey) private var defaultPetsRaw = DefaultPets.fallback
     @AppStorage("agentBridgeEnabled") private var agentBridgeEnabled = false
-    @AppStorage("agentHookInstalled") private var agentHookInstalled = false
+    @AppStorage("captionEnabled") private var captionEnabled = true
+    @AppStorage("captionDuration") private var captionDuration = 3.0
+    @AppStorage("ambientEnabled") private var ambientEnabled = true
+    @AppStorage("ambientInterval") private var ambientInterval = 20.0
+    @AppStorage("allowSplit") private var allowSplit = false   // 默认关闭角色分裂
+    /// AI 对话功能总开关(默认关闭;关闭时隐藏对话历史/AI设定/胶囊)
+    @AppStorage("aiChatEnabled") private var aiChatEnabled = false
     @AppStorage("accentColor") private var accentColor = "blue"
     @AppStorage("glassBlur") private var glassBlur = 0.7
     @AppStorage("cornerRadius") private var cornerRadius = 24.0
@@ -41,6 +47,9 @@ struct SettingsView: View {
                 settingsTabButton(0, i18n["tab.general"], "gearshape")
                 settingsTabButton(1, i18n["tab.appearance"], "paintpalette")
                 settingsTabButton(2, i18n["tab.shortcuts"], "keyboard")
+                if aiChatEnabled {
+                    settingsTabButton(3, i18n["tab.ai_settings"], "sparkles")
+                }
                 Spacer()
             }
             .frame(width: 140)
@@ -52,11 +61,21 @@ struct SettingsView: View {
             ScrollView {
                 GlassEffectContainer(spacing: 14) {
                     VStack(alignment: .leading, spacing: 0) {
-                        switch settingsTab {
-                        case 0: generalContent
-                        case 1: appearanceContent
-                        case 2: shortcutContent
-                        default: EmptyView()
+                        Group {
+                            switch settingsTab {
+                            case 0: generalContent
+                            case 1: appearanceContent
+                            case 2: shortcutContent
+                            case 3: sectionCard { AIConfigView() }
+                            default: EmptyView()
+                            }
+                        }
+                        // 开关关闭时若正停在 AI 设置 tab,自动跳回;并关闭已打开的配置窗
+                        .onChange(of: aiChatEnabled) { _, enabled in
+                            if !enabled {
+                                if settingsTab == 3 { settingsTab = 0 }
+                                AIConfigWindow.close()
+                            }
                         }
                     }
                     .padding(20)
@@ -151,6 +170,18 @@ struct SettingsView: View {
                 }.buttonStyle(.plain)
             }
 
+            sectionHeader(i18n["settings.contact_author"])
+            sectionCard {
+                contactLink(icon: "play.rectangle.fill", name: "Bilibili",
+                            url: "https://space.bilibili.com/3810985")
+                Divider().opacity(0.3).padding(.vertical, 6)
+                contactLink(icon: "chevron.left.forwardslash.chevron.right", name: "GitHub",
+                            url: "https://github.com/Alexanderava/JPetRemAI")
+                Divider().opacity(0.3).padding(.vertical, 6)
+                contactLink(icon: "paperplane.fill", name: "Telegram",
+                            url: "https://t.me/JpetremAI")
+            }
+
             sectionHeader(i18n["settings.language"])
             sectionCard {
                 Picker(i18n["settings.interface"], selection: $language) {
@@ -238,6 +269,22 @@ struct SettingsView: View {
                     .help(i18n["settings.petdex_link_hint"])
                 }
                 .padding(.top, 2)
+
+                // 分裂开关（引擎启动时读 behaviors.xml,切换后重启 App 生效;右键手动分裂不受影响）
+                Divider().opacity(0.3).padding(.vertical, 2)
+                Toggle(isOn: $allowSplit) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(i18n["settings.split"]).font(.system(size: 14.5))
+                        Text(i18n["settings.split_hint"])
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .toggleStyle(.switch)
+                .onChange(of: allowSplit) { _, on in
+                    JavaBridge.shared.applySplitSetting(enabled: on)
+                    viewModel.showToast(i18n["settings.split_applied"])
+                }
             }
             .onAppear { petdexPets = PetdexImport.scan() }
             .sheet(isPresented: $showGallery) { PetdexGalleryView() }
@@ -270,11 +317,50 @@ struct SettingsView: View {
 
                 Divider().opacity(0.3).padding(.vertical, 2)
 
+                // 多 agent 接入列表（检测到 home 目录即显示）
+                ForEach(AgentHookInstaller.all) { target in
+                    HStack(spacing: 8) {
+                        Circle()
+                            .fill(target.installed ? Color.green : Color.secondary.opacity(0.35))
+                            .frame(width: 7, height: 7)
+                        Text(target.name)
+                            .font(.system(size: 13, weight: .medium))
+                        if !target.detected {
+                            Text(i18n["settings.agent_not_detected"])
+                                .font(.system(size: 11))
+                                .foregroundStyle(.tertiary)
+                        }
+                        Spacer()
+                        if target.installed {
+                            Button(i18n["settings.agent_remove"]) {
+                                AgentHookInstaller.uninstall(target)
+                                viewModel.showToast("\(target.name) · \(i18n["settings.agent_removed"])")
+                            }
+                            .buttonStyle(.plain)
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                        } else {
+                            Button(i18n["settings.agent_install"]) {
+                                let msg = AgentHookInstaller.install(target)
+                                viewModel.showToast(msg)
+                            }
+                            .buttonStyle(.glass)
+                            .buttonBorderShape(.capsule)
+                            .controlSize(.small)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                    .opacity(target.detected ? 1 : 0.55)
+                }
+
+                Divider().opacity(0.3).padding(.vertical, 2)
+
                 HStack(spacing: 8) {
-                    Button(agentHookInstalled ? i18n["settings.agent_reinstall"] : i18n["settings.agent_install"]) {
-                        let msg = AgentHookInstaller.install()
-                        agentHookInstalled = AgentHookInstaller.isInstalled
-                        viewModel.showToast(msg)
+                    Button(i18n["settings.agent_reinstall"]) {
+                        for target in AgentHookInstaller.all where target.detected {
+                            _ = AgentHookInstaller.install(target)
+                        }
+                        viewModel.showToast(i18n["settings.agent_reinstalled_all"])
                     }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.capsule)
@@ -288,16 +374,6 @@ struct SettingsView: View {
                     .controlSize(.small)
                     .disabled(!AgentBridge.shared.running)
 
-                    if agentHookInstalled {
-                        Button(i18n["settings.agent_remove"]) {
-                            AgentHookInstaller.uninstall()
-                            agentHookInstalled = false
-                            viewModel.showToast(i18n["settings.agent_removed"])
-                        }
-                        .buttonStyle(.plain)
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                    }
                     Spacer()
                 }
 
@@ -305,10 +381,60 @@ struct SettingsView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(.tertiary)
                     .padding(.top, 2)
+
+                Text(i18n["settings.agent_generic_hint"])
+                    .font(.system(size: 11.5, design: .monospaced))
+                    .foregroundStyle(.tertiary)
+                    .padding(.top, 2)
+                    .textSelection(.enabled)
             }
             .onAppear {
-                agentHookInstalled = AgentHookInstaller.isInstalled
                 if agentBridgeEnabled && !AgentBridge.shared.running { AgentBridge.shared.start() }
+            }
+
+            sectionHeader(i18n["settings.caption_behavior"])
+            sectionCard {
+                Toggle(isOn: $captionEnabled) {
+                    Text(i18n["settings.caption_enabled"]).font(.system(size: 14.5))
+                }
+                .toggleStyle(.switch)
+
+                HStack(spacing: 10) {
+                    Text(i18n["settings.caption_duration"]).font(.system(size: 13.5))
+                        .foregroundStyle(.secondary)
+                    Picker("", selection: $captionDuration) {
+                        Text("3s").tag(3.0)
+                        Text("5s").tag(5.0)
+                        Text("8s").tag(8.0)
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: 170)
+                    Spacer()
+                }
+                .opacity(captionEnabled ? 1 : 0.45)
+                .disabled(!captionEnabled)
+
+                Divider().opacity(0.3).padding(.vertical, 2)
+
+                Toggle(isOn: $ambientEnabled) {
+                    Text(i18n["settings.ambient_enabled"]).font(.system(size: 14.5))
+                }
+                .toggleStyle(.switch)
+
+                HStack(spacing: 10) {
+                    Text(i18n["settings.ambient_interval"]).font(.system(size: 13.5))
+                        .foregroundStyle(.secondary)
+                    Picker("", selection: $ambientInterval) {
+                        Text("10min").tag(10.0)
+                        Text("20min").tag(20.0)
+                        Text("30min").tag(30.0)
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: 190)
+                    Spacer()
+                }
+                .opacity(ambientEnabled ? 1 : 0.45)
+                .disabled(!ambientEnabled)
             }
 
             sectionHeader(i18n["settings.system_status"])
@@ -321,7 +447,7 @@ struct SettingsView: View {
             sectionCard {
                 aboutRow(i18n["settings.version"], appVersionString)
                 Divider().opacity(0.3).padding(.vertical, 6)
-                aboutRow(i18n["settings.build_platform"], "macOS 26 · arm64")
+                aboutRow(i18n["settings.build_platform"], platformString)
                 Divider().opacity(0.3).padding(.vertical, 6)
                 aboutRow(i18n["settings.java_engine"], "OpenJDK 17")
                 Divider().opacity(0.3).padding(.vertical, 6)
@@ -347,6 +473,23 @@ struct SettingsView: View {
                         .controlSize(.small)
                 }
                 #endif
+            }
+
+            // AI 對話功能總開關(默認關閉;關閉時隱藏對話歷史/AI設定/膠囊)
+            sectionHeader("AI 對話")
+            sectionCard {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("AI 對話功能").font(.system(size: 14.5))
+                        Text("開啟後:角色下方出現對話膠囊,側欄顯示對話歷史與 AI 設定")
+                            .font(.system(size: 11)).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Toggle("", isOn: $aiChatEnabled)
+                        .toggleStyle(.switch)
+                        .controlSize(.mini)
+                        .labelsHidden()
+                }
             }
         }
     }
@@ -450,6 +593,30 @@ struct SettingsView: View {
             Text(l).font(.system(size: 14.5)).foregroundStyle(.secondary); Spacer()
             Text(v).font(.system(size: 14.5, design: .monospaced)).foregroundStyle(.tertiary)
         }
+    }
+    /// 构建平台:运行时取真实系统版本和 CPU 架构(不再写死)
+    var platformString: String {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        var sys = utsname()
+        uname(&sys)
+        let machine = withUnsafePointer(to: &sys.machine) {
+            $0.withMemoryRebound(to: CChar.self, capacity: 1) { String(cString: $0) }
+        }
+        return "macOS \(v.majorVersion)\(v.minorVersion > 0 ? ".\(v.minorVersion)" : "") · \(machine)"
+    }
+    /// 联系作者行:整行可点,点击用系统浏览器打开;不显示 URL 文字
+    func contactLink(icon: String, name: String, url: String) -> some View {
+        Button {
+            if let u = URL(string: url) { NSWorkspace.shared.open(u) }
+        } label: {
+            HStack {
+                Label(name, systemImage: icon).font(.system(size: 14.5))
+                Spacer()
+                Image(systemName: "arrow.up.right").font(.system(size: 11.5)).foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
     func labeledTF(_ l: String, _ b: Binding<String>) -> some View {
         HStack {

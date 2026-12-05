@@ -39,6 +39,16 @@
     "fr-FR": "Raccourcis",
     "es-ES": "Atajos"
   },
+  "tab.ai_settings": {
+    "zh-CN": "AI设置",
+    "zh-TW": "AI設定",
+    "ja-JP": "AI設定",
+    "en-US": "AI Settings",
+    "ko-KR": "AI 설정",
+    "de-DE": "AI-Einstellungen",
+    "fr-FR": "Paramètres IA",
+    "es-ES": "Ajustes de IA"
+  },
   "settings.language": {
     "zh-CN": "语言设置",
     "zh-TW": "語言設定",
@@ -808,6 +818,16 @@
     "de-DE": "Maskottchen",
     "fr-FR": "Mascottes",
     "es-ES": "Mascotas"
+  },
+  "sidebar.history": {
+    "zh-CN": "对话历史",
+    "zh-TW": "對話歷史",
+    "ja-JP": "対話履歴",
+    "en-US": "Chat History",
+    "ko-KR": "대화 기록",
+    "de-DE": "Chatverlauf",
+    "fr-FR": "Historique",
+    "es-ES": "Historial"
   },
   "sidebar.models": {
     "zh-CN": "模型管理",
@@ -3159,6 +3179,56 @@
     "fr-FR": "Réagir aux événements de l'agent",
     "es-ES": "Reaccionar a eventos del agente"
   },
+  "settings.caption_behavior": {
+    "zh-CN": "气泡行为",
+    "zh-TW": "氣泡行為",
+    "ja-JP": "バブル動作",
+    "en-US": "Bubble Behavior",
+    "ko-KR": "버블 동작",
+    "de-DE": "Blasenverhalten",
+    "fr-FR": "Comportement des bulles",
+    "es-ES": "Comportamiento de burbujas"
+  },
+  "settings.caption_enabled": {
+    "zh-CN": "显示事件气泡",
+    "zh-TW": "顯示事件氣泡",
+    "ja-JP": "イベントバブルを表示",
+    "en-US": "Show event bubbles",
+    "ko-KR": "이벤트 버블 표시",
+    "de-DE": "Ereignisblasen anzeigen",
+    "fr-FR": "Afficher les bulles d'événements",
+    "es-ES": "Mostrar burbujas de eventos"
+  },
+  "settings.caption_duration": {
+    "zh-CN": "显示时长",
+    "zh-TW": "顯示時長",
+    "ja-JP": "表示時間",
+    "en-US": "Duration",
+    "ko-KR": "표시 시간",
+    "de-DE": "Anzeigedauer",
+    "fr-FR": "Durée d'affichage",
+    "es-ES": "Duración"
+  },
+  "settings.ambient_enabled": {
+    "zh-CN": "氛围气泡(空闲闲聊)",
+    "zh-TW": "氛圍氣泡(空閒閒聊)",
+    "ja-JP": "雰囲気バブル(ひとりごと)",
+    "en-US": "Ambient bubbles (idle chatter)",
+    "ko-KR": "분위기 버블(잡담)",
+    "de-DE": "Stimmungsblasen (Plaudereien)",
+    "fr-FR": "Bulles d'ambiance (bavardages)",
+    "es-ES": "Burbujas ambientales (charla)"
+  },
+  "settings.ambient_interval": {
+    "zh-CN": "氛围间隔",
+    "zh-TW": "氛圍間隔",
+    "ja-JP": "雰囲気間隔",
+    "en-US": "Interval",
+    "ko-KR": "간격",
+    "de-DE": "Intervall",
+    "fr-FR": "Intervalle",
+    "es-ES": "Intervalo"
+  },
   "settings.agent_off": {
     "zh-CN": "未開啟",
     "zh-TW": "未開啟",
@@ -3170,14 +3240,14 @@
     "es-ES": "Apagado"
   },
   "settings.agent_install": {
-    "zh-CN": "安裝 Claude Code Hook",
-    "zh-TW": "安裝 Claude Code Hook",
-    "ja-JP": "Claude Code Hook を導入",
-    "en-US": "Install Claude Code hook",
-    "ko-KR": "Claude Code 훅 설치",
-    "de-DE": "Claude-Code-Hook installieren",
-    "fr-FR": "Installer le hook Claude Code",
-    "es-ES": "Instalar hook de Claude Code"
+    "zh-CN": "接入",
+    "zh-TW": "接入",
+    "ja-JP": "接続",
+    "en-US": "Connect",
+    "ko-KR": "연결",
+    "fr-FR": "Connecter",
+    "de-DE": "Verbinden",
+    "es-ES": "Conectar"
   },
   "settings.agent_reinstall": {
     "zh-CN": "重新安裝 Hook",
@@ -3220,14 +3290,14 @@
     "es-ES": "Probar"
   },
   "settings.agent_hint": {
-    "zh-CN": "開啟後本機 17523 埠接收事件：思考時坐下、跑工具時奔跑、結束時起身。Hook 會寫入 ~/.claude/settings.json（自動備份）.",
-    "zh-TW": "開啟後本機 17523 埠接收事件：思考時坐下、跑工具時奔跑、結束時起身。Hook 會寫入 ~/.claude/settings.json（自動備份）.",
-    "ja-JP": "有効にすると localhost:17523 でイベントを受信します。思考中は座り、ツール実行中は走り、完了で立ち上がります。Hook は ~/.claude/settings.json に書き込まれます（自動バックアップ）。",
-    "en-US": "Listens on localhost:17523. Sits while thinking, runs during tool use, stands up when done. The hook is merged into ~/.claude/settings.json with an automatic backup.",
-    "ko-KR": "켜면 localhost:17523에서 이벤트를 받습니다. 생각할 때 앉고, 도구 실행 중에는 달리고, 끝나면 일어납니다. 훅은 ~/.claude/settings.json에 기록됩니다(자동 백업).",
-    "de-DE": "Lauscht auf localhost:17523: setzt sich beim Denken, rennt bei Tool-Nutzung, steht am Ende auf. Der Hook wird in ~/.claude/settings.json eingetragen (automatisches Backup).",
-    "fr-FR": "Écoute sur localhost:17523 : s'assoit en réfléchissant, court pendant les outils, se lève à la fin. Le hook est fusionné dans ~/.claude/settings.json (sauvegarde automatique).",
-    "es-ES": "Escucha en localhost:17523: se sienta al pensar, corre durante las herramientas y se levanta al terminar. El hook se añade a ~/.claude/settings.json (copia de seguridad automática)."
+    "zh-CN": "開啟後本機 17523 埠接收事件：你一提交輸入寵物就追過來、跑工具時奔跑、computer use 時跳一下、結束時起身。3 分鐘沒動鍵鼠全體打盹。DeepSeek Harness 需先裝官方橋接插件 @deepseek-ai/dsh-hooks-claude-code(見 README)。",
+    "zh-TW": "開啟後本機 17523 埠接收事件：你一提交輸入寵物就追過來、跑工具時奔跑、computer use 時跳一下、結束時起身。3 分鐘沒動鍵鼠全體打盹。DeepSeek Harness 需先裝官方橋接插件 @deepseek-ai/dsh-hooks-claude-code(見 README)。",
+    "ja-JP": "有効にすると17523ポートでイベントを受信:入力送信で追いかけてくる、ツール実行で走る、computer use でジャンプ、終了で起き上がる。3分間無操作で全員居眠り。DSH は公式ブリッジプラグインが必要(README参照)。",
+    "en-US": "Listens on localhost:17523: pet chases you on submit, runs on tool use, hops on computer-use actions, stands up when done. Everyone naps after 3 min of no input. DSH requires the official bridge plugin first (see README).",
+    "ko-KR": "17523 포트에서 이벤트 수신: 입력 시 달려옴, 도구 사용 시 달리기, computer use 시 점프, 종료 시 기상. 3분 무입력 시 전체 낮잠. DSH는 공식 브리지 플러그인 필요(README 참조).",
+    "fr-FR": "Écoute sur localhost:17523 : poursuite à la soumission, course sur outil, saut sur computer use, debout à la fin. Sieste après 3 min sans entrée. DSH nécessite le plugin officiel (voir README).",
+    "de-DE": "Hört auf localhost:17523: Verfolgen bei Absenden, Laufen bei Tools, Sprung bei Computer-Use, Aufstehen am Ende. Nach 3 Min. Ohne Eingabe: Nickerchen. DSH benötigt offizielles Plugin (siehe README).",
+    "es-ES": "Escucha en localhost:17523: te persigue al enviar, corre con herramientas, salta en computer use, se levanta al terminar. Todos duermen tras 3 min sin input. DSH requiere el plugin oficial (ver README)."
   },
   "settings.petdex_online": {
     "zh-CN": "在線圖庫",
@@ -3348,5 +3418,75 @@
     "de-DE": "petdex.dev im Browser öffnen (5.000+ Pets)",
     "fr-FR": "Ouvrir petdex.dev dans le navigateur (5 000+ pets)",
     "es-ES": "Abrir petdex.dev en el navegador (5.000+ mascotas)"
+  },
+  "settings.agent_not_detected": {
+    "zh-CN": "未偵測到",
+    "zh-TW": "未偵測到",
+    "ja-JP": "未検出",
+    "en-US": "Not detected",
+    "ko-KR": "미감지",
+    "fr-FR": "Non détecté",
+    "de-DE": "Nicht erkannt",
+    "es-ES": "No detectado"
+  },
+  "settings.agent_reinstalled_all": {
+    "zh-CN": "已重新接入全部偵測到的 Agent",
+    "zh-TW": "已重新接入全部偵測到的 Agent",
+    "ja-JP": "検出されたエージェントを再接続しました",
+    "en-US": "Reconnected all detected agents",
+    "ko-KR": "감지된 에이전트 재연결 완료",
+    "fr-FR": "Agents détectés reconnectés",
+    "de-DE": "Alle erkannten Agents neu verbunden",
+    "es-ES": "Agentes detectados reconectados"
+  },
+  "settings.agent_generic_hint": {
+    "zh-CN": "其他 Agent（DeepSeek / Grok / 豆包 / 任意腳本）一行即可接入：\ncurl -X POST http://127.0.0.1:17523/hook -H 'Content-Type: application/json' -d '{\"event\":\"Stop\"}'",
+    "zh-TW": "其他 Agent（DeepSeek / Grok / 豆包 / 任意腳本）一行即可接入：\ncurl -X POST http://127.0.0.1:17523/hook -H 'Content-Type: application/json' -d '{\"event\":\"Stop\"}'",
+    "ja-JP": "その他のエージェントも一行で接続可能：\ncurl -X POST http://127.0.0.1:17523/hook -H 'Content-Type: application/json' -d '{\"event\":\"Stop\"}'",
+    "en-US": "Any other agent (DeepSeek / Grok / Doubao / scripts) connects with one line:\ncurl -X POST http://127.0.0.1:17523/hook -H 'Content-Type: application/json' -d '{\"event\":\"Stop\"}'",
+    "ko-KR": "다른 에이전트도 한 줄로 연결 가능:\ncurl -X POST http://127.0.0.1:17523/hook -H 'Content-Type: application/json' -d '{\"event\":\"Stop\"}'",
+    "fr-FR": "Tout autre agent se connecte en une ligne :\ncurl -X POST http://127.0.0.1:17523/hook -H 'Content-Type: application/json' -d '{\"event\":\"Stop\"}'",
+    "de-DE": "Jeder andere Agent verbindet sich mit einer Zeile:\ncurl -X POST http://127.0.0.1:17523/hook -H 'Content-Type: application/json' -d '{\"event\":\"Stop\"}'",
+    "es-ES": "Cualquier otro agente se conecta con una línea:\ncurl -X POST http://127.0.0.1:17523/hook -H 'Content-Type: application/json' -d '{\"event\":\"Stop\"}'"
+  },
+  "settings.split": {
+    "zh-CN": "允許寵物分裂",
+    "zh-TW": "允許寵物分裂",
+    "ja-JP": "ペットの分裂を許可",
+    "en-US": "Allow pet splitting",
+    "ko-KR": "펫 분열 허용",
+    "fr-FR": "Autoriser la division",
+    "de-DE": "Teilung erlauben",
+    "es-ES": "Permitir división"
+  },
+  "settings.split_hint": {
+    "zh-CN": "開啟後地板上的寵物偶爾會一分為二(上限 50 隻);重啟 App 生效。右鍵菜單手動分裂不受影響。",
+    "zh-TW": "開啟後地板上的寵物偶爾會一分為二(上限 50 隻);重啟 App 生效。右鍵菜單手動分裂不受影響。",
+    "ja-JP": "オンにすると床のペットが時々分裂します(上限50)。App再起動で反映。右クリックメニューは常に利用可能。",
+    "en-US": "Pets on the floor occasionally split in two (max 50); takes effect after app restart. Manual split from the context menu is always available.",
+    "ko-KR": "바닥의 펫이 가끔 둘로 나뉩니다(최대 50). 앱 재시작 후 적용. 우클릭 메뉴 수동 분열은 항상 가능.",
+    "fr-FR": "Les pets au sol se divisent parfois (max 50); effectif après redémarrage. La division manuelle reste disponible.",
+    "de-DE": "Pets am Boden teilen sich gelegentlich (max 50); wirksam nach Neustart. Manuelle Teilung bleibt verfügbar.",
+    "es-ES": "Las mascotas en el suelo a veces se dividen (máx 50); efectivo tras reiniciar. La división manual sigue disponible."
+  },
+  "settings.split_applied": {
+    "zh-CN": "分裂設定已保存,重啟 App 後生效",
+    "zh-TW": "分裂設定已保存,重啟 App 後生效",
+    "ja-JP": "分裂設定を保存しました。再起動で反映",
+    "en-US": "Split setting saved — restart to apply",
+    "ko-KR": "분열 설정 저장됨, 재시작 후 적용",
+    "fr-FR": "Réglage enregistré — redémarrez pour appliquer",
+    "de-DE": "Einstellung gespeichert — Neustart zum Anwenden",
+    "es-ES": "Ajuste guardado — reinicia para aplicar"
+  },
+  "settings.contact_author": {
+    "zh-CN": "联系作者",
+    "zh-TW": "聯絡作者",
+    "ja-JP": "作者に連絡",
+    "en-US": "Contact Author",
+    "ko-KR": "작가 연락",
+    "de-DE": "Autor kontaktieren",
+    "fr-FR": "Contacter l'auteur",
+    "es-ES": "Contactar al autor"
   }
 }

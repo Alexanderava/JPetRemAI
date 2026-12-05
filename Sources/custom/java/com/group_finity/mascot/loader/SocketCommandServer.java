@@ -298,6 +298,12 @@ public class SocketCommandServer {
         if (string.equals("diag:")) {
             return this.doDiag();
         }
+        if (string.equals("pos:") || string.startsWith("pos:")) {
+            return this.doPos();
+        }
+        if (string.startsWith("posof:")) {
+            return this.doPosOf(string.substring(6));
+        }
         if (string.startsWith("act:")) {
             return this.doAct(string.substring(4));
         }
@@ -331,12 +337,41 @@ public class SocketCommandServer {
         }
     }
 
+    /// 宠物坐标(液态玻璃气泡用):OK:pos:x,y;x,y;…
+    private String doPos() {
+        try {
+            StringBuilder sb = new StringBuilder("OK:pos:");
+            for (com.group_finity.mascot.Mascot m : com.group_finity.mascot.Manager.liveMascots()) {
+                java.awt.Point p = m.getAnchor();
+                sb.append(p.x).append(",").append(p.y).append(";");
+            }
+            return sb.toString();
+        } catch (Throwable e) {
+            return "ERROR:pos:" + e;
+        }
+    }
+
+    /** 按角色名(imageSet)查第一只在屏宠物的锚点 —— 胶囊控件跟随指定角色 */
+    private String doPosOf(String name) {
+        try {
+            for (com.group_finity.mascot.Mascot m : com.group_finity.mascot.Manager.liveMascots()) {
+                if (m.getImageSet().equalsIgnoreCase(name)) {
+                    java.awt.Point p = m.getAnchor();
+                    return "OK:pos:" + p.x + "," + p.y + ";";
+                }
+            }
+            return "OK:pos:;";   // 该角色未召唤
+        } catch (Throwable e) {
+            return "ERROR:posof:" + e;
+        }
+    }
+
     private String doAct(String string) {
         if (string == null || string.isEmpty()) {
             return "ERROR:act_missing_name";
         }
         try {
-            int done = com.group_finity.mascot.Manager.applyBehaviorAll(string);
+        int done = com.group_finity.mascot.Manager.applyBehaviorAll(string);
             if (done > 0) {
                 LOG.info("\u2705 \u884c\u4e3a [" + string + "] \u2192 " + done + " \u53ea");
                 return "OK:act:" + string + ":" + done;
@@ -397,37 +432,22 @@ public class SocketCommandServer {
     }
 
     private String doDismissAll() {
+        // v6.2.72:原先反射找 remove/clear 方法只清列表不 dispose 窗口,残留角色卡在屏上。
+        // 改为遍历实时列表逐个 dispose(先拷贝避免并发修改)。
         try {
-            String string;
-            Main main = Main.getInstance();
-            Object object = this.getManager(main);
-            if (object != null) {
-                for (Method method : object.getClass().getMethods()) {
-                    string = method.getName().toLowerCase();
-                    if (!string.contains("remove") && !string.contains("clear") || method.getParameterCount() != 0) continue;
-                    method.invoke(object, new Object[0]);
-                    return "OK:dismissed";
-                }
-            }
-            for (Method method : main.getClass().getMethods()) {
-                string = method.getName().toLowerCase();
-                if (!string.contains("remove") && !string.contains("disposeall") || method.getParameterCount() > 1) continue;
+            int n = 0;
+            java.util.List<com.group_finity.mascot.Mascot> alive =
+                new java.util.ArrayList<>(com.group_finity.mascot.Manager.liveMascots());
+            for (com.group_finity.mascot.Mascot m : alive) {
                 try {
-                    if (method.getParameterCount() == 0) {
-                        method.invoke((Object)main, new Object[0]);
-                    } else {
-                        method.invoke((Object)main, new Object[]{null});
-                    }
-                    return "OK:dismissed";
-                }
-                catch (Exception exception) {
-                    // empty catch block
+                    m.dispose();
+                    n++;
+                } catch (Throwable ignored) {
                 }
             }
-            return "OK:dismiss_best_effort";
-        }
-        catch (Exception exception) {
-            return "ERROR:dismiss_failed:" + exception.getMessage();
+            return "OK:dismissed:" + n;
+        } catch (Throwable e) {
+            return "ERROR:dismiss_failed:" + e;
         }
     }
 

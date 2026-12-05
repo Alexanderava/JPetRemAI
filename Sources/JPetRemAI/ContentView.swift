@@ -6,10 +6,14 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject var i18n: I18NManager
     private var navItems: [NavItem] {
-        [
+        var items: [NavItem] = [
             NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
         ]
+        if aiChatEnabled {
+            items.append(NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history))
+        }
+        items.append(NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings))
+        return items
     }
 
     @EnvironmentObject var vm: PetViewModel
@@ -20,6 +24,7 @@ struct ContentView: View {
     @AppStorage("accentColor") private var accentName = "blue"
     @AppStorage("glassBlur") private var glassBlur = 0.7
     @AppStorage("cornerRadius") private var cornerRadius = 24.0
+    @AppStorage("aiChatEnabled") private var aiChatEnabled = false
 
     private var accent: Color { appAccent(accentName) }
 
@@ -112,12 +117,11 @@ struct ContentView: View {
                     NSWorkspace.shared.open(url)
                 }
             } label: {
-                TimelineView(.animation) { timeline in
-                    ZStack {
-                        let t = timeline.date.timeIntervalSinceReferenceDate
-                        Circle().fill(accent.opacity(0.2 + sin(t * 2.5) * 0.08))
-                            .frame(width: 54, height: 54).blur(radius: 8)
-                        if let img = avatarImage {
+                // 头像只加载一次并缓存;去掉 TimelineView(.animation) 逐帧重绘(实测 95% CPU 主因)
+                ZStack {
+                    Circle().fill(accent.opacity(0.24))
+                        .frame(width: 54, height: 54).blur(radius: 8)
+                    if let img = Self.avatarImage {
                             Image(nsImage: img)
                                 .resizable().aspectRatio(contentMode: .fill)
                                 .frame(width: 48, height: 48)
@@ -130,7 +134,6 @@ struct ContentView: View {
                                 .foregroundStyle(accent)
                         }
                     }
-                }
             }
             .buttonStyle(.plain)
             .contentShape(Circle())
@@ -144,21 +147,18 @@ struct ContentView: View {
         }
     }
 
-    private var avatarImage: NSImage? {
-        let filePaths = [
+    /// 头像一次性加载并缓存(原先 computed 属性每次 TimelineView 帧都读盘+解码 → 95% CPU)
+    private static let avatarImage: NSImage? = {
+        let paths = [
             Bundle.main.bundlePath + "/Contents/Resources/avatar.jpg",
-        ]
-        for p in filePaths where FileManager.default.fileExists(atPath: p) {
+            Bundle.main.path(forResource: "avatar", ofType: "jpg"),
+            Bundle.main.path(forResource: "avatar", ofType: "jpeg"),
+        ].compactMap { $0 }
+        for p in paths where FileManager.default.fileExists(atPath: p) {
             return NSImage(contentsOfFile: p)
         }
-        if let bp = Bundle.main.path(forResource: "avatar", ofType: "jpg") {
-            return NSImage(contentsOfFile: bp)
-        }
-        if let bp = Bundle.main.path(forResource: "avatar", ofType: "jpeg") {
-            return NSImage(contentsOfFile: bp)
-        }
         return nil
-    }
+    }()
 
     private var navList: some View {
         VStack(spacing: 2) {
@@ -206,6 +206,7 @@ struct ContentView: View {
         Group {
             switch vm.selectedTab {
             case .characters: CharsView()
+            case .history: ChatHistoryView()
             case .settings: SettingsView()
             default: CharsView()
             }
@@ -252,11 +253,16 @@ extension View {
 struct CharsView: View {
     @EnvironmentObject var i18n: I18NManager
     @AppStorage("sidebarCollapsed") private var sideCollapse = false
+    @AppStorage("aiChatEnabled") private var aiChatEnabled = false
     private var navItems: [NavItem] {
-        [
+        var items: [NavItem] = [
             NavItem(icon: "person.2.fill", title: i18n["sidebar.pets"], tab: .characters),
-            NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings),
         ]
+        if aiChatEnabled {
+            items.append(NavItem(icon: "clock.arrow.circlepath", title: i18n["sidebar.history"], tab: .history))
+        }
+        items.append(NavItem(icon: "gearshape.fill", title: i18n["sidebar.settings"], tab: .settings))
+        return items
     }
 
     @EnvironmentObject var vm: PetViewModel
@@ -341,6 +347,7 @@ struct CharCard: View {
         .frame(maxWidth: .infinity)
         .aspectRatio(1, contentMode: .fit)
         // 每个角色置于正方形圆角 Liquid Glass 卡片中（不随召唤状态变色）
+        // 垫 ultraThinMaterial:窗口失焦时 Liquid Glass 被系统降级为实心,材质层保证模糊仍在
         .glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
         .scaleEffect(isHovering ? 1.03 : 1.0)
         .animation(.easeOut(duration: 0.2), value: isHovering)
