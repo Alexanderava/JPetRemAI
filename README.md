@@ -10,7 +10,7 @@ SwiftUI + Liquid Glass front-end, ShimejiEE (Java) physics engine inside, self-c
 ![Release](https://img.shields.io/badge/release-v6.2.99-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-![JPetRemAI](screenshots/main.png)
+![JPetRemAI](screenshots/main.jpg)
 
 ## 📦 Install
 
