@@ -16,6 +16,14 @@ SwiftUI + Liquid Glass front-end, ShimejiEE (Java) physics engine inside, self-c
 
 Download **[JPetRemAI-6.2.99.dmg](https://github.com/Alexanderava/JPetRemAI/releases/latest)** → drag into Applications → right-click **Open** on first launch (ad-hoc signed).
 
+If macOS still blocks it ("cannot be opened because the developer cannot be verified"), remove the quarantine flag instead:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/JPetRemAI.app
+```
+
+Or, if you keep it elsewhere (e.g. on Desktop), point the command at that path. After that, open the app normally — no right-click needed anymore.
+
 <details>
 <summary>中文速览</summary>
 
