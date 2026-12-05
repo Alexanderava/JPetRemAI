@@ -31,10 +31,9 @@ Or, if you keep it elsewhere (e.g. on Desktop), point the command at that path. 
 
 - **11 只内置角色**，可同时召唤多只
 - **在线宠物图库**：接 petdex，5000+ 只一键安装，导入自动检测跑姿朝向（不倒跑）
-- **AI 对话**：DeepSeek 驱动的角色人设聊天（液态玻璃对话胶囊 + 思考链路事件气泡），默认关闭
 - **Agent 联动**：Claude Code / WorkBuddy / Codex 等 agent 干活时桌宠跟着坐下、奔跑、起身，事件气泡实时显示思考过程（默认关闭）
 - **液态玻璃界面**：GlassEffectContainer 玻璃融合 + 60fps 平滑跟随 + 悬停 Q 弹，8 种语言
-- **默认克制**：AI 对话 / Agent 事件 / 角色分裂默认关闭，首次安装即安静
+- **默认克制**：Agent 事件 / 角色分裂默认关闭，首次安装即安静
 
 </details>
 
@@ -48,12 +47,6 @@ Or, if you keep it elsewhere (e.g. on Desktop), point the command at that path. 
 - **46-frame ShimejiEE animation** per character: walking, climbing walls, clinging to windows, falling
 - **Default summon** — pick any set (comma-separated) to appear on launch; defaults to Rem + Hatsune Miku
 - **Right-click a card** — open the character folder, reveal it in Finder, summon or dismiss
-
-### 💬 AI chat with a thinking trail (default off)
-- **DeepSeek-powered persona chat** — configure API key in Settings → AI; each character keeps her own persona prompt
-- **Liquid-glass dock** under the pet: compose + voice buttons, hover Q-bounce, 60fps follow
-- **Event caption bubble** replays the reasoning trail sentence by sentence ("思考 1/5 → … → 完成")
-- Default **off** on first install; enable per session when you want it
 
 ### 🎨 Native Liquid Glass UI
 - Built on macOS 26 `glassEffect` / `GlassEffectContainer`, `.buttonStyle(.glass)` throughout
