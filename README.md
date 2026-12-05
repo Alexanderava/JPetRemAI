@@ -7,20 +7,26 @@ SwiftUI + Liquid Glass front-end, ShimejiEE (Java) physics engine inside, self-c
 ![Platform](https://img.shields.io/badge/platform-macOS%2026%2B%20arm64-000000)
 ![Swift](https://img.shields.io/badge/Swift-5.x-FA7343)
 ![Java](https://img.shields.io/badge/Java-17-orange)
-![Release](https://img.shields.io/badge/release-v6.1.1-blue)
+![Release](https://img.shields.io/badge/release-v6.2.99-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 ![JPetRemAI](screenshots/main.png)
+
+## 📦 Install
+
+Download **[JPetRemAI-6.2.99.dmg](https://github.com/Alexanderava/JPetRemAI/releases/latest)** → drag into Applications → right-click **Open** on first launch (ad-hoc signed).
 
 <details>
 <summary>中文速览</summary>
 
 蕾姆主题的 macOS 桌面宠物应用。SwiftUI 画界面，ShimejiEE 跑物理，JDK 已内嵌（jlink），装上就能用。
 
-- **17 只内置角色**，可同时召唤多只，支持开机默认召唤（默认蕾姆 + 初音未来）
-- **在线宠物图库**：接 petdex，5000+ 只一键安装
-- **Agent 联动**：Claude Code / WorkBuddy / Codex / DeepSeek / Grok / 豆包等 agent 干活时，桌宠跟着坐下、奔跑、起身
-- **液态玻璃界面**，8 种语言，右键卡片可打开角色文件夹
+- **11 只内置角色**，可同时召唤多只
+- **在线宠物图库**：接 petdex，5000+ 只一键安装，导入自动检测跑姿朝向（不倒跑）
+- **AI 对话**：DeepSeek 驱动的角色人设聊天（液态玻璃对话胶囊 + 思考链路事件气泡），默认关闭
+- **Agent 联动**：Claude Code / WorkBuddy / Codex 等 agent 干活时桌宠跟着坐下、奔跑、起身，事件气泡实时显示思考过程（默认关闭）
+- **液态玻璃界面**：GlassEffectContainer 玻璃融合 + 60fps 平滑跟随 + 悬停 Q 弹，8 种语言
+- **默认克制**：AI 对话 / Agent 事件 / 角色分裂默认关闭，首次安装即安静
 
 </details>
 
@@ -34,6 +40,12 @@ SwiftUI + Liquid Glass front-end, ShimejiEE (Java) physics engine inside, self-c
 - **46-frame ShimejiEE animation** per character: walking, climbing walls, clinging to windows, falling
 - **Default summon** — pick any set (comma-separated) to appear on launch; defaults to Rem + Hatsune Miku
 - **Right-click a card** — open the character folder, reveal it in Finder, summon or dismiss
+
+### 💬 AI chat with a thinking trail (default off)
+- **DeepSeek-powered persona chat** — configure API key in Settings → AI; each character keeps her own persona prompt
+- **Liquid-glass dock** under the pet: compose + voice buttons, hover Q-bounce, 60fps follow
+- **Event caption bubble** replays the reasoning trail sentence by sentence ("思考 1/5 → … → 完成")
+- Default **off** on first install; enable per session when you want it
 
 ### 🎨 Native Liquid Glass UI
 - Built on macOS 26 `glassEffect` / `GlassEffectContainer`, `.buttonStyle(.glass)` throughout
@@ -53,6 +65,8 @@ Your pet mirrors what the agent is doing. Opened in **Settings → Agent Link**,
 | `Notification` | sits and spins head |
 | `PreCompact` | lies down |
 | `Stop` | stands up |
+
+Every event also drives a **glass caption bubble** above the pet (tool name → action caption, thinking trail), toggleable separately. Off by default on first install.
 
 The app listens on `127.0.0.1:17523` (loopback only, no firewall prompt). Settings → Agent 聯動 lists every detected coding agent:
 
